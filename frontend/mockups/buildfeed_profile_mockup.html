@@ -1,0 +1,254 @@
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0a0a0a;--bg2:#111;--bg3:#1a1a1a;--bg4:#222;
+  --border:#2a2a2a;--border2:#333;
+  --green:#00e676;--blue:#4da6ff;--orange:#ff6b35;--yellow:#ffd93d;
+  --t1:#f0f0f0;--t2:#888;--t3:#555;
+  --mono:'JetBrains Mono',monospace;
+}
+body{background:var(--bg);color:var(--t1);font-family:var(--font-sans,'system-ui');font-size:13px}
+.shell{background:var(--bg);border:0.5px solid var(--border);border-radius:12px;overflow:hidden}
+.topbar{background:var(--bg2);border-bottom:0.5px solid var(--border);padding:0 16px;height:44px;display:flex;align-items:center;gap:16px}
+.logo{font-family:var(--mono);font-size:14px;font-weight:600;color:var(--t1)}
+.logo span{color:var(--green)}
+.breadcrumb{font-family:var(--mono);font-size:11px;color:var(--t2)}
+.breadcrumb span{color:var(--t1)}
+.ml-auto{margin-left:auto}
+.ghost-btn{font-size:11px;background:transparent;border:0.5px solid var(--border2);color:var(--t2);padding:5px 10px;border-radius:6px;cursor:pointer;display:flex;align-items:center;gap:5px}
+.profile-hero{padding:20px;border-bottom:0.5px solid var(--border);display:flex;gap:16px;align-items:flex-start}
+.big-av{width:64px;height:64px;border-radius:50%;background:rgba(0,230,118,0.08);border:0.5px solid rgba(0,230,118,0.2);display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:20px;font-weight:600;color:var(--green);flex-shrink:0}
+.hero-right{flex:1;min-width:0}
+.hero-top{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.hero-name{font-family:var(--mono);font-size:18px;font-weight:700;color:var(--t1)}
+.hero-realname{font-size:12px;color:var(--t2);margin-top:2px}
+.hero-bio{font-size:12px;color:var(--t2);margin-top:6px;line-height:1.5}
+.hero-meta{display:flex;gap:14px;margin-top:8px;flex-wrap:wrap}
+.meta-item{font-size:11px;color:var(--t2);display:flex;align-items:center;gap:4px}
+.meta-item i{font-size:12px}
+.stats-row{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--border);border-top:0.5px solid var(--border);border-bottom:0.5px solid var(--border)}
+.stat-box{background:var(--bg2);padding:14px;text-align:center}
+.stat-num{font-family:var(--mono);font-size:20px;font-weight:700}
+.stat-lbl{font-size:10px;color:var(--t2);font-family:var(--mono);margin-top:2px}
+.momentum-section{padding:16px;border-bottom:0.5px solid var(--border)}
+.section-title{font-family:var(--mono);font-size:11px;font-weight:600;color:var(--t2);margin-bottom:12px;display:flex;align-items:center;gap:6px}
+.momentum-row{display:flex;align-items:center;gap:12px}
+.m-score{font-family:var(--mono);font-size:28px;font-weight:700;color:var(--green)}
+.m-sub{font-family:var(--mono);font-size:11px;color:var(--t2)}
+.m-bar-track{flex:1;height:6px;background:var(--bg4);border-radius:3px}
+.m-bar-fill{height:6px;border-radius:3px;background:var(--green);box-shadow:0 0 8px rgba(0,230,118,0.3);width:91%}
+.heatmap{display:grid;grid-template-columns:repeat(26,1fr);gap:2px;margin-top:10px}
+.hm-cell{aspect-ratio:1;border-radius:2px;background:var(--bg4)}
+.hm1{background:rgba(0,230,118,0.15)}
+.hm2{background:rgba(0,230,118,0.35)}
+.hm3{background:rgba(0,230,118,0.6)}
+.hm4{background:rgba(0,230,118,0.9)}
+.projects-section{padding:16px}
+.proj-card{background:var(--bg2);border:0.5px solid var(--border);border-radius:8px;padding:12px;margin-bottom:8px}
+.proj-card-top{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:8px}
+.proj-card-name{font-family:var(--mono);font-size:13px;font-weight:600}
+.proj-card-desc{font-size:11px;color:var(--t2);margin-top:3px;line-height:1.5}
+.proj-meta{display:flex;gap:10px;margin-top:8px}
+.proj-meta-item{font-size:10px;color:var(--t2);display:flex;align-items:center;gap:3px;font-family:var(--mono)}
+.tag{font-size:10px;font-family:var(--mono);padding:2px 7px;border-radius:4px;border:0.5px solid}
+.tag-ts{color:#3178c6;background:rgba(49,120,198,0.1);border-color:rgba(49,120,198,0.25)}
+.tag-re{color:#61dafb;background:rgba(97,218,251,0.1);border-color:rgba(97,218,251,0.25)}
+.tag-py{color:#3572a5;background:rgba(53,114,165,0.1);border-color:rgba(53,114,165,0.25)}
+.tag-ai{color:#b388ff;background:rgba(179,136,255,0.1);border-color:rgba(179,136,255,0.25)}
+.badge{font-size:9px;font-family:var(--mono);padding:2px 7px;border-radius:3px}
+.b-active{background:rgba(0,230,118,0.1);color:var(--green);border:0.5px solid rgba(0,230,118,0.2)}
+.b-ship{background:rgba(77,166,255,0.1);color:var(--blue);border:0.5px solid rgba(77,166,255,0.2)}
+.b-wip{background:rgba(255,107,53,0.1);color:var(--orange);border:0.5px solid rgba(255,107,53,0.2)}
+.b-ghost{background:rgba(136,135,128,0.1);color:var(--t2);border:0.5px solid rgba(136,135,128,0.2)}
+.stack-fp{padding:16px;border-top:0.5px solid var(--border)}
+.fp-tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.sync-btn{font-size:10px;background:transparent;border:0.5px solid var(--border2);color:var(--t2);padding:4px 8px;border-radius:5px;cursor:pointer;display:flex;align-items:center;gap:4px}
+</style>
+
+<div class="shell">
+  <div class="topbar">
+    <div class="logo">Build<span>Feed</span></div>
+    <div class="breadcrumb">feed / <span>hanishkumar</span></div>
+    <div class="ml-auto" style="display:flex;gap:8px">
+      <div class="ghost-btn"><i class="ti ti-refresh" style="font-size:13px" aria-hidden="true"></i>Sync</div>
+      <div class="ghost-btn"><i class="ti ti-brand-github" style="font-size:13px" aria-hidden="true"></i>GitHub</div>
+    </div>
+  </div>
+
+  <div class="profile-hero">
+    <div class="big-av">HK</div>
+    <div class="hero-right">
+      <div class="hero-top">
+        <div>
+          <div class="hero-name">hanishkumar</div>
+          <div class="hero-realname">Hanish Kumar</div>
+        </div>
+        <div class="badge b-active" style="font-size:10px;padding:3px 8px">HIGH confidence</div>
+      </div>
+      <div class="hero-bio">Building things at SRM KTR · CSE 2027 · Full stack + AI/ML · Open to collab</div>
+      <div class="hero-meta">
+        <div class="meta-item"><i class="ti ti-map-pin" aria-hidden="true"></i>Chennai, India</div>
+        <div class="meta-item"><i class="ti ti-link" aria-hidden="true"></i>hanish.dev</div>
+        <div class="meta-item"><i class="ti ti-git-commit" aria-hidden="true"></i>last commit 2 hrs ago</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="stats-row">
+    <div class="stat-box">
+      <div class="stat-num" style="color:var(--green)">91</div>
+      <div class="stat-lbl">momentum</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-num">14</div>
+      <div class="stat-lbl">shipped</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-num" style="color:var(--orange)">3</div>
+      <div class="stat-lbl">active now</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-num" style="color:var(--t2)">2</div>
+      <div class="stat-lbl">abandoned</div>
+    </div>
+  </div>
+
+  <div class="momentum-section">
+    <div class="section-title">
+      <i class="ti ti-flame" style="font-size:13px;color:var(--orange)" aria-hidden="true"></i>
+      Momentum score
+    </div>
+    <div class="momentum-row">
+      <div>
+        <div class="m-score">91</div>
+        <div class="m-sub">on fire</div>
+      </div>
+      <div style="flex:1">
+        <div class="m-bar-track"><div class="m-bar-fill"></div></div>
+        <div style="display:flex;justify-content:space-between;margin-top:5px;font-size:10px;color:var(--t3);font-family:var(--mono)">
+          <span>0</span><span>25</span><span>50</span><span>75</span><span>100</span>
+        </div>
+      </div>
+    </div>
+    <div style="margin-top:14px">
+      <div class="section-title" style="margin-bottom:6px">Commit activity — last 6 months</div>
+      <div class="heatmap" id="hm"></div>
+    </div>
+  </div>
+
+  <div class="stack-fp">
+    <div class="section-title">
+      <i class="ti ti-fingerprint" style="font-size:13px" aria-hidden="true"></i>
+      Stack fingerprint
+    </div>
+    <div class="fp-tags">
+      <span class="tag tag-ts">TypeScript</span>
+      <span class="tag tag-re">React</span>
+      <span class="tag tag-py">Python</span>
+      <span class="tag tag-ai">AI/ML</span>
+      <span class="tag" style="color:#dea584;background:rgba(222,165,132,0.1);border-color:rgba(222,165,132,0.25)">Node.js</span>
+      <span class="tag" style="color:#00add8;background:rgba(0,173,216,0.1);border-color:rgba(0,173,216,0.25)">Go</span>
+      <span class="tag" style="color:#e34c26;background:rgba(227,76,38,0.1);border-color:rgba(227,76,38,0.25)">HTML</span>
+    </div>
+  </div>
+
+  <div class="projects-section">
+    <div class="section-title">
+      <div style="width:7px;height:7px;border-radius:50%;background:var(--green);animation:pulse 2s infinite"></div>
+      Currently building
+    </div>
+    <div class="proj-card">
+      <div class="proj-card-top">
+        <div>
+          <div style="display:flex;align-items:center;gap:7px;margin-bottom:3px">
+            <span class="badge b-active">active</span>
+            <div class="proj-card-name">code-review-bot</div>
+          </div>
+          <div class="proj-card-desc">AI-powered GitHub PR reviewer using Claude API. Gives inline suggestions, detects anti-patterns, rates code quality.</div>
+        </div>
+        <div style="display:flex;gap:6px;flex-shrink:0">
+          <div class="ghost-btn" style="font-size:10px;padding:3px 7px"><i class="ti ti-external-link" style="font-size:11px" aria-hidden="true"></i>demo</div>
+          <div class="ghost-btn" style="font-size:10px;padding:3px 7px"><i class="ti ti-brand-github" style="font-size:11px" aria-hidden="true"></i></div>
+        </div>
+      </div>
+      <div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:6px">
+        <span class="tag tag-ts">TypeScript</span>
+        <span class="tag tag-re">React</span>
+        <span class="tag tag-ai">AI/ML</span>
+      </div>
+      <div class="proj-meta">
+        <div class="proj-meta-item"><i class="ti ti-git-commit" style="font-size:11px" aria-hidden="true"></i>42 commits</div>
+        <div class="proj-meta-item"><i class="ti ti-clock" style="font-size:11px" aria-hidden="true"></i>2 hrs ago</div>
+        <div class="proj-meta-item"><i class="ti ti-star" style="font-size:11px" aria-hidden="true"></i>34</div>
+      </div>
+    </div>
+
+    <div class="proj-card">
+      <div class="proj-card-top">
+        <div>
+          <div style="display:flex;align-items:center;gap:7px;margin-bottom:3px">
+            <span class="badge b-wip">wip</span>
+            <div class="proj-card-name">srm-timetable-cli</div>
+          </div>
+          <div class="proj-card-desc">Terminal timetable parser for SRM students. Reads PDF schedules, outputs structured JSON + iCal.</div>
+        </div>
+        <div style="display:flex;gap:6px;flex-shrink:0">
+          <div class="ghost-btn" style="font-size:10px;padding:3px 7px"><i class="ti ti-brand-github" style="font-size:11px" aria-hidden="true"></i></div>
+        </div>
+      </div>
+      <div style="display:flex;gap:5px;margin-bottom:6px">
+        <span class="tag tag-py">Python</span>
+      </div>
+      <div class="proj-meta">
+        <div class="proj-meta-item"><i class="ti ti-git-commit" style="font-size:11px" aria-hidden="true"></i>18 commits</div>
+        <div class="proj-meta-item"><i class="ti ti-clock" style="font-size:11px" aria-hidden="true"></i>4 days ago</div>
+      </div>
+    </div>
+
+    <div class="section-title" style="margin-top:16px">
+      <i class="ti ti-package" style="font-size:13px;color:var(--blue)" aria-hidden="true"></i>
+      Shipped
+    </div>
+
+    <div class="proj-card">
+      <div style="display:flex;align-items:center;gap:7px;margin-bottom:3px">
+        <span class="badge b-ship">shipped</span>
+        <div class="proj-card-name">dsa-visualizer</div>
+      </div>
+      <div class="proj-card-desc">Interactive DSA visualization tool. Trees, graphs, sorting algorithms with step-by-step animation.</div>
+      <div style="display:flex;gap:5px;margin:8px 0">
+        <span class="tag tag-ts">TypeScript</span>
+        <span class="tag tag-re">React</span>
+      </div>
+      <div class="proj-meta">
+        <div class="proj-meta-item"><i class="ti ti-star" style="font-size:11px" aria-hidden="true"></i>128</div>
+        <div class="proj-meta-item"><i class="ti ti-git-fork" style="font-size:11px" aria-hidden="true"></i>22</div>
+        <div class="proj-meta-item"><i class="ti ti-external-link" style="font-size:11px" aria-hidden="true"></i>live</div>
+      </div>
+    </div>
+
+    <div class="section-title" style="margin-top:16px;opacity:0.5">
+      <i class="ti ti-ghost" style="font-size:13px" aria-hidden="true"></i>
+      Abandoned
+    </div>
+    <div class="proj-card" style="opacity:0.5">
+      <div style="display:flex;align-items:center;gap:7px">
+        <span class="badge b-ghost">abandoned</span>
+        <div class="proj-card-name">old-portfolio</div>
+        <div style="font-size:10px;color:var(--t3);font-family:var(--mono);margin-left:auto">last commit 8 months ago</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const hm = document.getElementById('hm');
+const levels = [0,0,1,1,2,2,3,3,4,3,2,1,0,1,2,3,4,4,3,2,1,0,0,1,2,3,4,4,4,3,2,1,0,1,2,3,4,3,4,4,3,2,1,0,1,2,3,4,4,4,3,4];
+const cls = ['','hm1','hm2','hm3','hm4'];
+levels.forEach(l => {
+  const d = document.createElement('div');
+  d.className = 'hm-cell ' + (cls[l]||'');
+  hm.appendChild(d);
+});
+</script>
