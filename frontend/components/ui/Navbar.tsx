@@ -40,16 +40,7 @@ export default function Navbar() {
           ))}
         </div>
 
-        {/* Search — desktop only */}
-        <div className="hidden sm:block flex-1 max-w-[200px] ml-1">
-          <input
-            placeholder="search builders..."
-            readOnly
-            className="w-full bg-[#1a1a1a] border border-[#2a2a2a] rounded-md
-                       px-3 py-1.5 text-xs font-mono text-t3
-                       placeholder:text-t3 focus:outline-none cursor-default"
-          />
-        </div>
+
 
         {/* Auth — right side */}
         <div className="ml-auto flex items-center gap-2">
