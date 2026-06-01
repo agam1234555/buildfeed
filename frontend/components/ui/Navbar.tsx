@@ -25,7 +25,7 @@ export default function Navbar() {
         {/* Nav links */}
         <div className="flex items-center gap-1">
           {[
-            { href: '/',         label: 'Feed'     },
+            { href: '/feed',     label: 'Feed'     },
             { href: '/discover', label: 'Discover' },
           ].map(({ href, label }) => (
             <Link
