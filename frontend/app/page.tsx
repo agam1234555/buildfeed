@@ -93,7 +93,7 @@ export default async function Home(props: { searchParams: Promise<{ search?: str
 
           {users.length > 0 && (
             <div className="mt-4">
-              <Link href="/feed" className="w-full text-[11px] font-mono bg-bg3 border-[0.5px] border-border2 text-t1 px-3 py-2 rounded-md cursor-pointer flex items-center justify-center hover:bg-bg4 hover:text-white transition-colors">
+              <Link href="/discover" className="w-full text-[11px] font-mono bg-bg3 border-[0.5px] border-border2 text-t1 px-3 py-2 rounded-md cursor-pointer flex items-center justify-center hover:bg-bg4 hover:text-white transition-colors">
                 View all builders
               </Link>
             </div>
