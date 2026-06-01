@@ -92,6 +92,11 @@ export default function BuilderCard({ user }: { user: any }) {
               <span className="font-mono font-semibold text-sm text-t1 group-hover:text-green transition-colors">
                 {user.github_username}
               </span>
+              {user.is_claimed && (
+                <span className="text-[9px] font-mono px-1.5 py-[1px] rounded-[4px] border bg-[rgba(0,230,118,0.1)] border-[rgba(0,230,118,0.3)] text-green flex items-center shrink-0">
+                  ✓ Verified Builder
+                </span>
+              )}
               {user.name && user.name !== user.github_username && (
                 <span className="text-t3 text-xs">{user.name}</span>
               )}

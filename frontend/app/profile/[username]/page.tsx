@@ -218,7 +218,7 @@ export default function ProfilePage({ params }: Props) {
                     {user.is_claimed ? (
                       <span className="text-[9px] font-mono px-2 py-0.5 rounded border
                                        bg-green/10 border-green/30 text-green">
-                        ✓ Verified
+                        ✓ Verified Builder
                       </span>
                     ) : (
                       <span className="text-[9px] font-mono px-2 py-0.5 rounded border

@@ -28,7 +28,7 @@ router.get('/', async (req, res) => {
       .select(`
         id, github_username, github_avatar, github_url,
         name, bio, location, stack, momentum_score,
-        total_projects, last_commit_at,
+        total_projects, last_commit_at, is_claimed,
         projects (
           id, name, description, github_url, demo_url,
           stack, stars, status, last_commit_at

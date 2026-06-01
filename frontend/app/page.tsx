@@ -54,6 +54,7 @@ export default async function Home(props: { searchParams: Promise<{ search?: str
                 profileUrl={`/profile/${user.github_username}`}
                 name={user.name || user.github_username}
                 username={user.github_username}
+                isVerified={user.is_claimed}
                 avatarInitials={(user.github_username || '??').substring(0, 2).toUpperCase()}
                 avatarColor={getAvatarColor(i)}
                 lastCommitTime="recently"

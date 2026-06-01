@@ -13,6 +13,7 @@ interface BuilderCardProps {
   shippedCount: number;
   momentumScore: number;
   momentumStatus: string;
+  isVerified?: boolean;
   stackTags: React.ReactNode;
   projects: React.ReactNode;
   profileUrl?: string;
@@ -35,6 +36,7 @@ export function BuilderCard({
   shippedCount,
   momentumScore,
   momentumStatus,
+  isVerified,
   stackTags,
   projects,
   profileUrl
@@ -60,7 +62,14 @@ export function BuilderCard({
           {avatarInitials}
         </div>
         <div className="flex-1 min-w-0">
-          <div className="font-mono text-[12px] font-semibold text-t1 group-hover:underline decoration-border2 underline-offset-4">{username}</div>
+          <div className="flex items-center gap-2">
+            <div className="font-mono text-[12px] font-semibold text-t1 group-hover:underline decoration-border2 underline-offset-4">{username}</div>
+            {isVerified && (
+              <span className="text-[9px] font-mono px-1.5 py-[1px] rounded-[4px] border bg-[rgba(0,230,118,0.1)] border-[rgba(0,230,118,0.3)] text-green flex items-center shrink-0">
+                ✓ Verified Builder
+              </span>
+            )}
+          </div>
           <div className="text-[11px] text-t2 mt-[2px] whitespace-nowrap overflow-hidden text-ellipsis">
             {name} · last commit {lastCommitTime} · {shippedCount} shipped
           </div>
