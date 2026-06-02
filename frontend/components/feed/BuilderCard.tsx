@@ -119,7 +119,7 @@ export default function BuilderCard({ user }: { user: any }) {
           </div>
 
           {/* Score — always visible, fixed width, never wraps */}
-          <div className="shrink-0 w-[76px]">
+          <div className="shrink-0 w-[100px]">
             <MomentumScore score={user.momentum_score || 0} size="sm" />
           </div>
         </div>
