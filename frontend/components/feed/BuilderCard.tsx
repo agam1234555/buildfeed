@@ -56,7 +56,7 @@ function ProjectRow({ project }: { project: any }) {
         <a href={project.github_url} target="_blank" rel="noopener noreferrer"
            onClick={e => e.stopPropagation()}
            className="text-t3 hover:text-t1 transition-colors p-1">
-          <Github size={11} />
+          <IconBrandGithub size={11} />
         </a>
       </div>
     </div>
