@@ -1,5 +1,5 @@
 'use client'
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import useSWR from 'swr'
 import Navbar from '@/components/ui/Navbar'
 import BuilderCard from '@/components/feed/BuilderCard'
@@ -65,7 +65,13 @@ function TopStacks({ users }: { users: any[] }) {
 export default function FeedPage() {
   const [sort, setSort] = useState('momentum')
   const [page, setPage] = useState(1)
-  const loggedIn = typeof window !== 'undefined' && !!localStorage.getItem('buildfeed_user_id')
+  const [loggedIn, setLoggedIn] = useState(false)
+
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      setLoggedIn(!!localStorage.getItem('buildfeed_user_id'))
+    }
+  }, [])
 
   const { data, isLoading } = useSWR(
     ['feed', sort, page],
