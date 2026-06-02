@@ -142,8 +142,8 @@ export default function FeedPage() {
             )}
           </div>
 
-          {/* Sidebar — hidden on mobile, shown on lg+ */}
-          <div className="hidden lg:flex flex-col gap-4">
+          {/* Sidebar — visible on mobile (bottom), shown on right on lg+ */}
+          <div className="flex flex-col gap-4">
             {/* Trending */}
             <div className="card">
               <div className="flex items-center gap-2 mb-3">
