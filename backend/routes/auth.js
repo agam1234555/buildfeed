@@ -48,6 +48,23 @@ router.get('/github/callback', async (req, res) => {
       }
     })
 
+    // GitHub often hides the email if it's private. Fetch the primary email explicitly.
+    let userEmail = ghUser.email
+    if (!userEmail) {
+      try {
+        const { data: emails } = await axios.get('https://api.github.com/user/emails', {
+          headers: {
+            Authorization: `Bearer ${accessToken}`,
+            Accept: 'application/vnd.github+json',
+          }
+        })
+        const primaryEmail = emails.find(e => e.primary)
+        userEmail = primaryEmail ? primaryEmail.email : null
+      } catch (err) {
+        console.error('Failed to fetch github emails:', err.message)
+      }
+    }
+
     const username = ghUser.login.toLowerCase()
 
     // Check if user exists in DB
@@ -77,7 +94,7 @@ router.get('/github/callback', async (req, res) => {
       // Send emails async — don't block redirect
       const claimed = updatedUser || existingUser
       sendAdminClaimNotification(claimed).catch(console.error)
-      sendWelcomeEmail(claimed, ghUser.email).catch(console.error)
+      sendWelcomeEmail(claimed, userEmail).catch(console.error)
 
       return res.redirect(
         `${FRONTEND_URL}/auth/callback?user_id=${existingUser.id}&username=${username}&status=claimed`
@@ -113,7 +130,7 @@ router.get('/github/callback', async (req, res) => {
 
     // Send emails + trigger sync async
     sendAdminClaimNotification(createdUser).catch(console.error)
-    sendWelcomeEmail(createdUser, ghUser.email).catch(console.error)
+    sendWelcomeEmail(createdUser, userEmail).catch(console.error)
     triggerSync(username).catch(console.error)
 
     return res.redirect(
