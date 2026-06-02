@@ -1,7 +1,8 @@
 'use client'
 import Link from 'next/link'
-import { MapPin, GitCommit, Package, ExternalLink, Github } from 'lucide-react'
-import MomentumScore from '@/components/ui/MomentumScore'
+import { MapPin, GitCommit, Package, ExternalLink } from 'lucide-react'
+import { IconBrandGithub } from '@tabler/icons-react'
+import MomentumScore from '@/components/shared/MomentumScore'
 import StackBadges from '@/components/ui/StackBadges'
 import { timeAgo, truncate, getMomentumColor } from '@/lib/utils'
 
