@@ -2,11 +2,12 @@
 import { use } from 'react'
 import useSWR from 'swr'
 import Link from 'next/link'
-import { MapPin, Globe, GitCommit, Package, RefreshCw, ExternalLink, Github } from 'lucide-react'
+import { MapPin, Globe, GitCommit, Package, RefreshCw, ExternalLink } from 'lucide-react'
+import { IconBrandGithub } from '@tabler/icons-react'
 import Navbar from '@/components/ui/Navbar'
-import MomentumScore from '@/components/ui/MomentumScore'
+import MomentumScore from '@/components/shared/MomentumScore'
 import StackBadges from '@/components/ui/StackBadges'
-import { usersApi } from '@/lib/api'
+import { usersApi } from '@/services/api'
 import { timeAgo, truncate, getMomentumColor } from '@/lib/utils'
 
 interface Props { params: Promise<{ username: string }> }
@@ -139,7 +140,7 @@ function ProjectCard({ project }: { project: any }) {
           )}
           <a href={project.github_url} target="_blank" rel="noopener noreferrer"
              className="btn-ghost py-1 px-2">
-            <Github size={11} />
+            <IconBrandGithub size={11} />
           </a>
         </div>
       </div>
@@ -241,7 +242,7 @@ export default function ProfilePage({ params }: Props) {
                   </button>
                   <a href={user.github_url} target="_blank" rel="noopener noreferrer"
                      className="btn-ghost py-1 px-2 text-[10px]">
-                    <Github size={11} /> <span className="hidden sm:inline">GitHub</span>
+                    <IconBrandGithub size={11} /> <span className="hidden sm:inline">GitHub</span>
                   </a>
                 </div>
               </div>

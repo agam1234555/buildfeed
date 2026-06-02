@@ -198,6 +198,24 @@ export default function FeedPage() {
               </div>
             </div>
 
+            {/* Founder Widget */}
+            <a href="/profile/agam1234555" className="card border-yellow/20 hover:border-yellow/50 transition-colors block cursor-pointer group">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-full border border-yellow/30 bg-yellow/10 flex items-center justify-center shrink-0">
+                  <span className="font-mono text-lg font-bold text-yellow">⚡</span>
+                </div>
+                <div>
+                  <div className="flex items-center gap-2">
+                    <span className="font-mono text-sm font-bold text-t1 group-hover:text-yellow transition-colors">agam1234555</span>
+                    <span className="text-[9px] font-mono px-1.5 py-0.5 rounded border bg-yellow/10 border-yellow/30 text-yellow">
+                      Founder
+                    </span>
+                  </div>
+                  <p className="text-t3 text-[10px] mt-0.5">Building BuildFeed</p>
+                </div>
+              </div>
+            </a>
+
             {/* What is this */}
             <div className={`card border-green/20 ${!loggedIn ? 'fixed bottom-4 left-4 right-4 z-50 shadow-2xl bg-[#0a0a0a]/95 backdrop-blur-md lg:static lg:shadow-none lg:bg-[#111] lg:z-auto' : ''}`}>
               <div className="flex items-center gap-2 mb-2">
