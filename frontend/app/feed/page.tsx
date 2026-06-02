@@ -211,7 +211,7 @@ export default function FeedPage() {
               </p>
               {!loggedIn && (
                 <a
-                  href={`${process.env.NEXT_PUBLIC_API_URL}/auth/github`}
+                  href={`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001'}/auth/github`}
                   className="btn-primary w-full justify-center text-[11px]"
                 >
                   Add your GitHub
