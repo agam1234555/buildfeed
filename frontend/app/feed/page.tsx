@@ -199,7 +199,7 @@ export default function FeedPage() {
             </div>
 
             {/* What is this */}
-            <div className="card border-green/20">
+            <div className="card border-green/20 fixed bottom-4 left-4 right-4 z-50 shadow-2xl bg-[#0a0a0a]/95 backdrop-blur-md lg:static lg:shadow-none lg:bg-[#111] lg:z-auto">
               <div className="flex items-center gap-2 mb-2">
                 <Zap size={12} className="text-green" />
                 <span className="font-mono text-xs font-semibold">What is this?</span>
