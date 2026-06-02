@@ -104,10 +104,11 @@ export default function DiscoverPage() {
   // Fetch all users (no pagination on discover — full list)
   const { data, isLoading } = useSWR(
     ['discover', sort],
-    () => feedApi.getFeed({ sort, limit: 200, page: 1 })
+    () => feedApi.getFeed({ sort, limit: 5000, page: 1 })
   )
 
   const users = data?.users || []
+  const totalBuilders = data?.total || users.length
 
   // Client-side filter by search + stack
   const filtered = useMemo(() => {
@@ -156,7 +157,7 @@ export default function DiscoverPage() {
             Discover<span className="text-green"> builders</span>
           </h1>
           <p className="text-t2 text-xs">
-            Filter by stack, search by name. {users.length} verified SRM builders.
+            Filter by stack, search by name. {totalBuilders} verified SRM builders.
           </p>
         </div>
 
