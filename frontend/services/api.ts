@@ -92,6 +92,16 @@ export const feedApi = {
       console.error("Error fetching categories", error);
       return null;
     }
+  },
+  getStats: async () => {
+    try {
+      const res = await fetch(`${API_BASE_URL}/feed/stats`);
+      if (!res.ok) throw new Error('Failed to fetch stats');
+      return await res.json();
+    } catch (error) {
+      console.error("Error fetching stats", error);
+      return null;
+    }
   }
 };
 

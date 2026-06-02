@@ -132,4 +132,31 @@ router.get('/categories', async (req, res) => {
   }
 })
 
+// ─── GET /feed/stats — global user statistics ───────────────────────────────
+router.get('/stats', async (req, res) => {
+  try {
+    const { data, error } = await supabase
+      .from('users')
+      .select('is_claimed, momentum_score')
+
+    if (error) throw error
+
+    let verified = 0, onFire = 0, active = 0
+    data.forEach(u => {
+      if (u.is_claimed) verified++
+      if (u.momentum_score >= 80) onFire++
+      if (u.momentum_score >= 60) active++
+    })
+
+    res.json({
+      verified,
+      onFire,
+      active,
+      total: data.length
+    })
+  } catch (err) {
+    res.status(500).json({ error: 'Failed to fetch stats' })
+  }
+})
+
 export default router

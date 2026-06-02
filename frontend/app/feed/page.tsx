@@ -79,7 +79,7 @@ export default function FeedPage() {
   )
 
   const { data: trending } = useSWR('trending', feedApi.getTrending)
-  const { data: categories } = useSWR('categories', feedApi.getCategories)
+  const { data: stats } = useSWR('stats', feedApi.getStats)
 
   return (
     <div className="min-h-screen bg-[#0a0a0a]">
@@ -185,10 +185,10 @@ export default function FeedPage() {
               <div className="font-mono text-xs font-semibold mb-3">SRM builders</div>
               <div className="grid grid-cols-2 gap-2">
                 {[
-                  { label: 'Verified',  val: (data?.users || []).filter((u:any) => u.is_claimed).length,        color: '#00e676' },
-                  { label: 'On fire',   val: (data?.users || []).filter((u:any) => u.momentum_score >= 80).length, color: '#ff6b35' },
-                  { label: 'Active',    val: (data?.users || []).filter((u:any) => u.momentum_score >= 60).length, color: '#4da6ff' },
-                  { label: 'Total',     val: data?.total || 0,                                                   color: '#888'    },
+                  { label: 'Verified',  val: stats?.verified || 0,        color: '#00e676' },
+                  { label: 'On fire',   val: stats?.onFire || 0, color: '#ff6b35' },
+                  { label: 'Active',    val: stats?.active || 0, color: '#4da6ff' },
+                  { label: 'Total',     val: stats?.total || 0,                                                   color: '#888'    },
                 ].map(({ label, val, color }) => (
                   <div key={label} className="bg-[#1a1a1a] rounded p-2 text-center">
                     <div className="font-mono text-base font-bold" style={{ color }}>{val}</div>
