@@ -1,5 +1,6 @@
 'use client'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import { MapPin, GitCommit, Package, ExternalLink } from 'lucide-react'
 import { IconBrandGithub } from '@tabler/icons-react'
 import MomentumScore from '@/components/shared/MomentumScore'
@@ -64,82 +65,84 @@ function ProjectRow({ project }: { project: any }) {
 }
 
 export default function BuilderCard({ user }: { user: any }) {
+  const router = useRouter()
   const [color, bg] = avatarColor(user.github_username)
   const activeProjects = (user.projects || [])
     .filter((p: any) => p.status === 'active' || p.status === 'shipped' || p.status === 'wip')
     .slice(0, 2)
 
   return (
-    <Link href={`/profile/${user.github_username}`}>
-      <div className="card group cursor-pointer animate-slide-up">
-        {/* Top row */}
-        <div className="flex items-start gap-2.5 mb-3">
-          {/* Avatar */}
-          <div
-            className="w-9 h-9 rounded-full border flex items-center justify-center
-                       font-mono font-bold text-xs shrink-0"
-            style={{ color, background: bg, borderColor: `${color}33` }}
-          >
-            {user.github_username.slice(0,2).toUpperCase()}
-          </div>
+    <div 
+      onClick={() => router.push(`/profile/${user.github_username}`)}
+      className="card group cursor-pointer animate-slide-up"
+    >
+      {/* Top row */}
+      <div className="flex items-start gap-2.5 mb-3">
+        {/* Avatar */}
+        <div
+          className="w-9 h-9 rounded-full border flex items-center justify-center
+                     font-mono font-bold text-xs shrink-0"
+          style={{ color, background: bg, borderColor: `${color}33` }}
+        >
+          {user.github_username.slice(0,2).toUpperCase()}
+        </div>
 
-          {/* Identity — flex-1 with min-w-0 prevents overflow */}
-          <div className="flex-1 min-w-0">
-            <div className="flex items-center gap-1.5 flex-wrap">
-              <span className="font-mono font-semibold text-sm text-t1 group-hover:text-green transition-colors truncate">
-                {user.github_username}
-              </span>
-              {user.name && user.name !== user.github_username && (
-                <span className="text-t3 text-xs truncate">{user.name}</span>
-              )}
-            </div>
-            {user.bio && (
-              <p className="text-t2 text-xs mt-0.5 leading-relaxed line-clamp-2">
-                {user.bio}
-              </p>
+        {/* Identity — flex-1 with min-w-0 prevents overflow */}
+        <div className="flex-1 min-w-0">
+          <div className="flex items-center gap-1.5 flex-wrap">
+            <span className="font-mono font-semibold text-sm text-t1 group-hover:text-green transition-colors truncate">
+              {user.github_username}
+            </span>
+            {user.name && user.name !== user.github_username && (
+              <span className="text-t3 text-xs truncate">{user.name}</span>
             )}
-            {/* Meta row — always visible */}
-            <div className="flex items-center gap-2 mt-1 flex-wrap">
-              {user.location && (
-                <span className="flex items-center gap-1 text-t3 text-[10px]">
-                  <MapPin size={9} />{user.location}
-                </span>
-              )}
-              {user.last_commit_at && (
-                <span className="flex items-center gap-1 text-t3 text-[10px]">
-                  <GitCommit size={9} />{timeAgo(user.last_commit_at)}
-                </span>
-              )}
-              {user.total_projects > 0 && (
-                <span className="flex items-center gap-1 text-t3 text-[10px]">
-                  <Package size={9} />{user.total_projects} shipped
-                </span>
-              )}
-            </div>
           </div>
-
-          {/* Score — always visible, fixed width, never wraps */}
-          <div className="shrink-0 w-[100px]">
-            <MomentumScore score={user.momentum_score || 0} size="sm" />
+          {user.bio && (
+            <p className="text-t2 text-xs mt-0.5 leading-relaxed line-clamp-2">
+              {user.bio}
+            </p>
+          )}
+          {/* Meta row — always visible */}
+          <div className="flex items-center gap-2 mt-1 flex-wrap">
+            {user.location && (
+              <span className="flex items-center gap-1 text-t3 text-[10px]">
+                <MapPin size={9} />{user.location}
+              </span>
+            )}
+            {user.last_commit_at && (
+              <span className="flex items-center gap-1 text-t3 text-[10px]">
+                <GitCommit size={9} />{timeAgo(user.last_commit_at)}
+              </span>
+            )}
+            {user.total_projects > 0 && (
+              <span className="flex items-center gap-1 text-t3 text-[10px]">
+                <Package size={9} />{user.total_projects} shipped
+              </span>
+            )}
           </div>
         </div>
 
-        {/* Stack */}
-        {user.stack?.length > 0 && (
-          <div className="mb-2">
-            <StackBadges stack={user.stack} max={4} />
-          </div>
-        )}
-
-        {/* Projects — always visible */}
-        {activeProjects.length > 0 && (
-          <div>
-            {activeProjects.map((p: any) => (
-              <ProjectRow key={p.id} project={p} />
-            ))}
-          </div>
-        )}
+        {/* Score — always visible, fixed width, never wraps */}
+        <div className="shrink-0 w-[100px]">
+          <MomentumScore score={user.momentum_score || 0} size="sm" />
+        </div>
       </div>
-    </Link>
+
+      {/* Stack */}
+      {user.stack?.length > 0 && (
+        <div className="mb-2">
+          <StackBadges stack={user.stack} max={4} />
+        </div>
+      )}
+
+      {/* Projects — always visible */}
+      {activeProjects.length > 0 && (
+        <div>
+          {activeProjects.map((p: any) => (
+            <ProjectRow key={p.id} project={p} />
+          ))}
+        </div>
+      )}
+    </div>
   )
 }
