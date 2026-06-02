@@ -1,5 +1,5 @@
 'use client'
-import { use } from 'react'
+import { use, useState } from 'react'
 import useSWR from 'swr'
 import Link from 'next/link'
 import { MapPin, Globe, GitCommit, Package, RefreshCw, ExternalLink } from 'lucide-react'
@@ -162,9 +162,16 @@ export default function ProfilePage({ params }: Props) {
     () => usersApi.getActivity(username)
   )
 
+  const [isSyncing, setIsSyncing] = useState(false)
+
   async function handleSync() {
-    await usersApi.syncUser(username)
-    mutate()
+    setIsSyncing(true)
+    try {
+      await usersApi.syncUser(username)
+      await mutate()
+    } finally {
+      setIsSyncing(false)
+    }
   }
 
   if (isLoading) return (
@@ -232,8 +239,8 @@ export default function ProfilePage({ params }: Props) {
                   )}
                 </div>
                 <div className="flex gap-2">
-                  <button onClick={handleSync} className="btn-ghost py-1 px-2 text-[10px]">
-                    <RefreshCw size={11} /> <span className="hidden sm:inline">Sync</span>
+                  <button onClick={handleSync} disabled={isSyncing} className="btn-ghost py-1 px-2 text-[10px]">
+                    <RefreshCw size={11} className={isSyncing ? "animate-spin" : ""} /> <span className="hidden sm:inline">{isSyncing ? 'Syncing...' : 'Sync'}</span>
                   </button>
                   <a href={user.github_url} target="_blank" rel="noopener noreferrer"
                      className="btn-ghost py-1 px-2 text-[10px]">

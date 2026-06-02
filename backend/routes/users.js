@@ -49,11 +49,13 @@ router.post('/:username/sync', async (req, res) => {
     // Trigger backend sync via scripts asynchronously
     const backendRoot = path.join(__dirname, '..')
     exec(`node sync_github_data.js ${username} && node sync_commit_activity.js ${username}`, { cwd: backendRoot }, (error, stdout, stderr) => {
-      if (error) console.error(`Sync error for ${username}:`, error)
-      else console.log(`Sync success for ${username}:\n`, stdout)
+      if (error) {
+        console.error(`Sync error for ${username}:`, error)
+        return res.status(500).json({ error: 'Sync failed' })
+      }
+      console.log(`Sync success for ${username}:\n`, stdout)
+      res.json({ message: `Sync completed for ${username}` })
     })
-
-    res.json({ message: `Sync queued and running for ${username}` })
   } catch (err) {
     res.status(500).json({ error: 'Sync failed' })
   }
