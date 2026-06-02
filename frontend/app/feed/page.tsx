@@ -3,7 +3,7 @@ import { useState } from 'react'
 import useSWR from 'swr'
 import Navbar from '@/components/ui/Navbar'
 import BuilderCard from '@/components/feed/BuilderCard'
-import { feedApi } from '@/services/api'
+import { feedApi } from '@/lib/api'
 import { Flame, Clock, Package, TrendingUp, Zap } from 'lucide-react'
 import { getMomentumColor } from '@/lib/utils'
 
@@ -13,9 +13,59 @@ const SORTS = [
   { key: 'shipped',  label: 'Repos',    Icon: Package },
 ]
 
+// ── Derive real stack counts from feed users ──────────────────────────────────
+const STACK_COLORS: Record<string, string> = {
+  TypeScript: '#3178c6', JavaScript: '#f7df1e', Python: '#3572a5',
+  React: '#61dafb', 'Next.js': '#f0f0f0', 'Node.js': '#68a063',
+  Go: '#00add8', Rust: '#dea584', Java: '#b07219', 'C++': '#f34b7d',
+  Kotlin: '#a97bff', Flutter: '#54c5f8', Docker: '#384d54',
+  ML: '#b388ff', TensorFlow: '#ff6f00', PyTorch: '#ee4c2c',
+}
+
+function TopStacks({ users }: { users: any[] }) {
+  const counts: Record<string, number> = {}
+  for (const u of users) {
+    for (const s of (u.stack || [])) {
+      counts[s] = (counts[s] || 0) + 1
+    }
+  }
+  const sorted = Object.entries(counts)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 6)
+
+  if (!sorted.length) return null
+  const max = sorted[0][1]
+
+  return (
+    <div className="card">
+      <div className="font-mono text-xs font-semibold mb-3">Top stacks at SRM</div>
+      <div className="space-y-2">
+        {sorted.map(([lang, count]) => {
+          const color = STACK_COLORS[lang] || '#888'
+          return (
+            <div key={lang} className="flex items-center gap-2">
+              <span className="font-mono text-[10px] w-20 truncate" style={{ color }}>
+                {lang}
+              </span>
+              <div className="flex-1 h-[3px] bg-[#222] rounded-full">
+                <div
+                  className="h-[3px] rounded-full transition-all duration-500"
+                  style={{ width: `${(count / max) * 100}%`, background: color }}
+                />
+              </div>
+              <span className="text-t3 text-[10px] font-mono w-6 text-right">{count}</span>
+            </div>
+          )
+        })}
+      </div>
+    </div>
+  )
+}
+
 export default function FeedPage() {
   const [sort, setSort] = useState('momentum')
   const [page, setPage] = useState(1)
+  const loggedIn = typeof window !== 'undefined' && !!localStorage.getItem('buildfeed_user_id')
 
   const { data, isLoading } = useSWR(
     ['feed', sort, page],
@@ -121,28 +171,26 @@ export default function FeedPage() {
               </div>
             </div>
 
-            {/* Top stacks */}
-            {categories && categories.length > 0 && (
-              <div className="card">
-                <div className="flex items-center gap-2 mb-3">
-                  <span className="font-mono text-xs font-semibold">Top stacks at SRM</span>
-                </div>
-                <div className="space-y-2">
-                  {(categories || []).slice(0, 4).map((c: any) => (
-                    <div key={c.key} className="flex items-center gap-2">
-                      <span className="font-mono text-[10px] text-t2 w-20 truncate">{c.key}</span>
-                      <div className="flex-1 h-[3px] bg-[#222] rounded-full">
-                        <div
-                          className="h-[3px] rounded-full bg-green"
-                          style={{ width: `${Math.min((c.count / categories[0].count) * 100, 100)}%` }}
-                        />
-                      </div>
-                      <span className="text-t3 text-[10px] font-mono w-6 text-right">{c.count}</span>
-                    </div>
-                  ))}
-                </div>
+            {/* Top stacks — pull from users stack arrays, not categories */}
+            <TopStacks users={data?.users || []} />
+
+            {/* Quick stats */}
+            <div className="card">
+              <div className="font-mono text-xs font-semibold mb-3">SRM builders</div>
+              <div className="grid grid-cols-2 gap-2">
+                {[
+                  { label: 'Verified',  val: (data?.users || []).filter((u:any) => u.is_claimed).length,        color: '#00e676' },
+                  { label: 'On fire',   val: (data?.users || []).filter((u:any) => u.momentum_score >= 80).length, color: '#ff6b35' },
+                  { label: 'Active',    val: (data?.users || []).filter((u:any) => u.momentum_score >= 60).length, color: '#4da6ff' },
+                  { label: 'Total',     val: data?.total || 0,                                                   color: '#888'    },
+                ].map(({ label, val, color }) => (
+                  <div key={label} className="bg-[#1a1a1a] rounded p-2 text-center">
+                    <div className="font-mono text-base font-bold" style={{ color }}>{val}</div>
+                    <div className="text-t3 text-[10px] font-mono">{label}</div>
+                  </div>
+                ))}
               </div>
-            )}
+            </div>
 
             {/* What is this */}
             <div className="card border-green/20">
@@ -155,10 +203,14 @@ export default function FeedPage() {
                 <span className="text-t1">actual output</span> — repos, commits, shipped projects.
                 No followers. No influencers.
               </p>
-              <a href={`${process.env.NEXT_PUBLIC_API_URL}/auth/github`}
-                 className="btn-primary w-full justify-center text-[11px]">
-                Add your GitHub
-              </a>
+              {!loggedIn && (
+                <a
+                  href={`${process.env.NEXT_PUBLIC_API_URL}/auth/github`}
+                  className="btn-primary w-full justify-center text-[11px]"
+                >
+                  Add your GitHub
+                </a>
+              )}
             </div>
           </div>
         </div>
