@@ -1,13 +1,14 @@
 import express from 'express'
 import axios from 'axios'
 import { supabase } from '../config/supabase.js'
+import { sendAdminClaimNotification, sendWelcomeEmail } from '../services/email.js'
 import 'dotenv/config'
 
 const router = express.Router()
 
 const GITHUB_CLIENT_ID     = process.env.GITHUB_CLIENT_ID
 const GITHUB_CLIENT_SECRET = process.env.GITHUB_CLIENT_SECRET
-const FRONTEND_URL         = process.env.FRONTEND_URL || 'http://localhost:4000'
+const FRONTEND_URL         = process.env.FRONTEND_URL || 'http://localhost:3000'
 
 // ── Step 1: Redirect to GitHub OAuth ─────────────────────────────────────────
 router.get('/github', (req, res) => {
@@ -58,18 +59,25 @@ router.get('/github/callback', async (req, res) => {
 
     if (existingUser) {
       // User found — mark as claimed
-      await supabase
+      const { data: updatedUser } = await supabase
         .from('users')
         .update({
-          is_claimed:       true,
-          claimed_at:       new Date().toISOString(),
-          github_avatar:    ghUser.avatar_url,
-          bio:              ghUser.bio              || existingUser.bio,
-          location:         ghUser.location         || existingUser.location,
-          website:          ghUser.blog             || existingUser.website,
-          last_synced_at:   new Date().toISOString(),
+          is_claimed:     true,
+          claimed_at:     new Date().toISOString(),
+          github_avatar:  ghUser.avatar_url,
+          bio:            ghUser.bio      || existingUser.bio,
+          location:       ghUser.location || existingUser.location,
+          website:        ghUser.blog     || existingUser.website,
+          last_synced_at: new Date().toISOString(),
         })
         .eq('id', existingUser.id)
+        .select()
+        .single()
+
+      // Send emails async — don't block redirect
+      const claimed = updatedUser || existingUser
+      sendAdminClaimNotification(claimed).catch(console.error)
+      sendWelcomeEmail(claimed, ghUser.email).catch(console.error)
 
       return res.redirect(
         `${FRONTEND_URL}/auth/callback?user_id=${existingUser.id}&username=${username}&status=claimed`
@@ -78,17 +86,18 @@ router.get('/github/callback', async (req, res) => {
 
     // User NOT in DB — create fresh profile from GitHub data
     const newUser = {
-      github_id:       ghUser.id.toString(),
       github_username: username,
       github_avatar:   ghUser.avatar_url,
       github_url:      ghUser.html_url,
-      name:            ghUser.name             || username,
-      bio:             ghUser.bio              || '',
-      location:        ghUser.location         || '',
-      website:         ghUser.blog             || '',
+      name:            ghUser.name        || username,
+      bio:             ghUser.bio         || '',
+      location:        ghUser.location    || '',
+      website:         ghUser.blog        || '',
       stack:           [],
       momentum_score:  0,
       total_projects:  0,
+      public_repos:    ghUser.public_repos || 0,
+      followers:       ghUser.followers    || 0,
       is_claimed:      true,
       claimed_at:      new Date().toISOString(),
       last_synced_at:  new Date().toISOString(),
@@ -102,8 +111,9 @@ router.get('/github/callback', async (req, res) => {
 
     if (createErr) throw createErr
 
-    // Trigger background sync for new user
-    // We do this async — don't block the redirect
+    // Send emails + trigger sync async
+    sendAdminClaimNotification(createdUser).catch(console.error)
+    sendWelcomeEmail(createdUser, ghUser.email).catch(console.error)
     triggerSync(username).catch(console.error)
 
     return res.redirect(
