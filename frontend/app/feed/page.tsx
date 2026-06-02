@@ -3,7 +3,7 @@ import { useState } from 'react'
 import useSWR from 'swr'
 import Navbar from '@/components/ui/Navbar'
 import BuilderCard from '@/components/feed/BuilderCard'
-import { feedApi } from '@/lib/api'
+import { feedApi } from '@/services/api'
 import { Flame, Clock, Package, TrendingUp, Zap } from 'lucide-react'
 import { getMomentumColor } from '@/lib/utils'
 
