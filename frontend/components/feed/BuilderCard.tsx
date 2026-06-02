@@ -1,8 +1,7 @@
 'use client'
 import Link from 'next/link'
-import { MapPin, GitCommit, Package, ExternalLink } from 'lucide-react'
-import { IconBrandGithub } from '@tabler/icons-react'
-import MomentumScore from '@/components/shared/MomentumScore'
+import { MapPin, GitCommit, Package, ExternalLink, Github } from 'lucide-react'
+import MomentumScore from '@/components/ui/MomentumScore'
 import StackBadges from '@/components/ui/StackBadges'
 import { timeAgo, truncate, getMomentumColor } from '@/lib/utils'
 
@@ -56,7 +55,7 @@ function ProjectRow({ project }: { project: any }) {
         <a href={project.github_url} target="_blank" rel="noopener noreferrer"
            onClick={e => e.stopPropagation()}
            className="text-t3 hover:text-t1 transition-colors p-1">
-          <IconBrandGithub size={11} />
+          <Github size={11} />
         </a>
       </div>
     </div>
