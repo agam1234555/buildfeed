@@ -1,13 +1,12 @@
 'use client'
-import { use, useState } from 'react'
+import { use } from 'react'
 import useSWR from 'swr'
 import Link from 'next/link'
-import { MapPin, Globe, GitCommit, Package, RefreshCw, ExternalLink } from 'lucide-react'
-import { IconBrandGithub } from '@tabler/icons-react'
+import { MapPin, Globe, GitCommit, Package, RefreshCw, ExternalLink, Github } from 'lucide-react'
 import Navbar from '@/components/ui/Navbar'
 import MomentumScore from '@/components/ui/MomentumScore'
 import StackBadges from '@/components/ui/StackBadges'
-import { usersApi } from '@/services/api'
+import { usersApi } from '@/lib/api'
 import { timeAgo, truncate, getMomentumColor } from '@/lib/utils'
 
 interface Props { params: Promise<{ username: string }> }
@@ -140,7 +139,7 @@ function ProjectCard({ project }: { project: any }) {
           )}
           <a href={project.github_url} target="_blank" rel="noopener noreferrer"
              className="btn-ghost py-1 px-2">
-            <IconBrandGithub size={11} />
+            <Github size={11} />
           </a>
         </div>
       </div>
@@ -162,16 +161,9 @@ export default function ProfilePage({ params }: Props) {
     () => usersApi.getActivity(username)
   )
 
-  const [isSyncing, setIsSyncing] = useState(false)
-
   async function handleSync() {
-    setIsSyncing(true)
-    try {
-      await usersApi.syncUser(username)
-      await mutate()
-    } finally {
-      setIsSyncing(false)
-    }
+    await usersApi.syncUser(username)
+    mutate()
   }
 
   if (isLoading) return (
@@ -222,10 +214,15 @@ export default function ProfilePage({ params }: Props) {
                 <div>
                   <div className="flex items-center gap-2 flex-wrap">
                     <h1 className="font-mono text-lg font-bold text-t1">{username}</h1>
-                    {user.is_claimed ? (
+                    {user.is_founder ? (
+                      <span className="text-[9px] font-mono px-2 py-0.5 rounded border
+                                       bg-yellow/10 border-yellow/30 text-yellow">
+                        ⚡ Founder
+                      </span>
+                    ) : user.is_claimed ? (
                       <span className="text-[9px] font-mono px-2 py-0.5 rounded border
                                        bg-green/10 border-green/30 text-green">
-                        ✓ Verified Builder
+                        ✓ Verified
                       </span>
                     ) : (
                       <span className="text-[9px] font-mono px-2 py-0.5 rounded border
@@ -239,12 +236,12 @@ export default function ProfilePage({ params }: Props) {
                   )}
                 </div>
                 <div className="flex gap-2">
-                  <button onClick={handleSync} disabled={isSyncing} className="btn-ghost py-1 px-2 text-[10px]">
-                    <RefreshCw size={11} className={isSyncing ? "animate-spin" : ""} /> <span className="hidden sm:inline">{isSyncing ? 'Syncing...' : 'Sync'}</span>
+                  <button onClick={handleSync} className="btn-ghost py-1 px-2 text-[10px]">
+                    <RefreshCw size={11} /> <span className="hidden sm:inline">Sync</span>
                   </button>
                   <a href={user.github_url} target="_blank" rel="noopener noreferrer"
                      className="btn-ghost py-1 px-2 text-[10px]">
-                    <IconBrandGithub size={11} /> <span className="hidden sm:inline">GitHub</span>
+                    <Github size={11} /> <span className="hidden sm:inline">GitHub</span>
                   </a>
                 </div>
               </div>
