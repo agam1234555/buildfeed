@@ -113,8 +113,6 @@ router.get('/github/callback', async (req, res) => {
       stack:           [],
       momentum_score:  0,
       total_projects:  0,
-      public_repos:    ghUser.public_repos || 0,
-      followers:       ghUser.followers    || 0,
       is_claimed:      true,
       claimed_at:      new Date().toISOString(),
       last_synced_at:  new Date().toISOString(),
