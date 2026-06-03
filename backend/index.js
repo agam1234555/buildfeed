@@ -11,6 +11,7 @@ import userRoutes from './routes/users.js'
 import { recalculateAllScores } from './services/momentum.js'
 
 const app = express()
+app.set('trust proxy', 1) // Trust Railway reverse proxy for rate limiting
 const PORT = process.env.PORT || 3001
 
 // ─── Security ─────────────────────────────────────────────────────────────

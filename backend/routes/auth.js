@@ -101,8 +101,8 @@ router.get('/github/callback', async (req, res) => {
       )
     }
 
-    // User NOT in DB — create fresh profile from GitHub data
     const newUser = {
+      github_id:       ghUser.id.toString(),
       github_username: username,
       github_avatar:   ghUser.avatar_url,
       github_url:      ghUser.html_url,
