@@ -9,6 +9,7 @@ import authRoutes from './routes/auth.js'
 import feedRoutes from './routes/feed.js'
 import userRoutes from './routes/users.js'
 import { recalculateAllScores } from './services/momentum.js'
+import { syncAllUsers } from './services/sync.js'
 
 const app = express()
 app.set('trust proxy', 1) // Trust Railway reverse proxy for rate limiting
@@ -69,6 +70,17 @@ cron.schedule('0 */6 * * *', async () => {
     console.log(`[cron] Updated ${results.length} users`)
   } catch (err) {
     console.error('[cron] Failed:', err.message)
+  }
+})
+
+// ─── Cron: sync all GitHub data once a day at midnight ───────────────────
+cron.schedule('0 0 * * *', async () => {
+  console.log('[cron] Syncing all GitHub users...')
+  try {
+    await syncAllUsers()
+    console.log('[cron] Finished syncing all users')
+  } catch (err) {
+    console.error('[cron] Failed GitHub sync:', err.message)
   }
 })
 

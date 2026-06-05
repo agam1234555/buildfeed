@@ -146,6 +146,9 @@ export async function buildUserProfile(username) {
 
   const lastCommitAt = repos[0]?.pushed_at || null
 
+  // Calculate fallback momentum score
+  const fallback_momentum = calcMomentum(repos)
+
   return {
     user: {
       github_id: ghUser.id,
@@ -162,6 +165,28 @@ export async function buildUserProfile(username) {
       last_commit_at: lastCommitAt,
       last_synced_at: new Date().toISOString(),
     },
-    projects: projectData
+    projects: projectData,
+    fallback_momentum
   }
+}
+
+// ── Momentum calculation (local JS fallback, repo-based) ──────────────────────
+export function calcMomentum(repos) {
+  if (!repos || !repos.length) return 0
+
+  const now = Date.now()
+  const recent30  = repos.filter(r => r.pushed_at && (now - new Date(r.pushed_at).getTime()) < 30  * 86400000).length
+  const recent90  = repos.filter(r => r.pushed_at && (now - new Date(r.pushed_at).getTime()) < 90  * 86400000).length
+  const recent365 = repos.filter(r => r.pushed_at && (now - new Date(r.pushed_at).getTime()) < 365 * 86400000).length
+
+  const lastPush  = repos[0]?.pushed_at ? (now - new Date(repos[0].pushed_at).getTime()) / 86400000 : 999
+
+  let score = 0
+  score += Math.min(recent30  * 4, 30)   // up to 30pts — active last month
+  score += Math.min(recent90  * 2, 20)   // up to 20pts — active last quarter
+  score += Math.min(recent365 * 1, 15)   // up to 15pts — active this year
+  score += Math.max(0, 20 - lastPush)    // up to 20pts — recency bonus
+  score += Math.min(repos.length / 2, 15) // up to 15pts — repo count
+
+  return Math.min(Math.round(score), 100)
 }

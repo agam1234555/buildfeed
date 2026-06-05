@@ -1,5 +1,6 @@
 import express from 'express'
 import { supabase } from '../config/supabase.js'
+import { syncUser } from '../services/sync.js'
 
 const router = express.Router()
 
@@ -45,18 +46,11 @@ const __dirname = path.dirname(__filename)
 router.post('/:username/sync', async (req, res) => {
   try {
     const { username } = req.params
-    
-    // Trigger backend sync via scripts asynchronously
-    const backendRoot = path.join(__dirname, '..')
-    exec(`node sync_github_data.js ${username} && node sync_commit_activity.js ${username}`, { cwd: backendRoot }, (error, stdout, stderr) => {
-      if (error) {
-        console.error(`Sync error for ${username}:`, error)
-        return res.status(500).json({ error: 'Sync failed' })
-      }
-      console.log(`Sync success for ${username}:\n`, stdout)
-      res.json({ message: `Sync completed for ${username}` })
-    })
+    console.log(`[manual-sync] Syncing @${username}...`)
+    await syncUser(username)
+    res.json({ message: `Sync completed for ${username}` })
   } catch (err) {
+    console.error(`Sync error for ${req.params.username}:`, err.message)
     res.status(500).json({ error: 'Sync failed' })
   }
 })

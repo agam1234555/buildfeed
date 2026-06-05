@@ -1,14 +1,15 @@
 import { supabase } from '../config/supabase.js'
 
 // ─── Calculate and update momentum score for a user ───────────────────────
-export async function updateMomentumScore(userId) {
+export async function updateMomentumScore(userId, fallbackScore = 0) {
   // Call the Supabase function
   const { data, error } = await supabase
     .rpc('calculate_momentum', { p_user_id: userId })
 
   if (error) throw error
 
-  const score = data || 0
+  // Ideal setup: RPC as primary, JS function as fallback
+  const score = data > 0 ? data : fallbackScore
 
   // Update user score
   await supabase
