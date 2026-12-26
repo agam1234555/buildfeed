@@ -5,7 +5,12 @@
 import { Resend } from 'resend'
 import 'dotenv/config'
 
-const resend = new Resend(process.env.RESEND_API_KEY)
+// Emails are optional: without a key the server still runs and just skips them.
+const resend = process.env.RESEND_API_KEY ? new Resend(process.env.RESEND_API_KEY) : null
+async function send(message) {
+  if (!resend) return console.log('[email] RESEND_API_KEY is not set, skipped:', message.subject)
+  await resend.emails.send(message)
+}
 
 const FROM_EMAIL  = process.env.EMAIL_FROM  || 'BuildFeed <noreply@buildfeed.dev>'
 const ADMIN_EMAIL = process.env.ADMIN_EMAIL || 'your@email.com'
@@ -15,7 +20,7 @@ const APP_URL     = process.env.FRONTEND_URL || 'http://localhost:4000'
 export async function sendAdminClaimNotification(user) {
   const { github_username, name, bio, location, momentum_score, is_claimed } = user
 
-  await resend.emails.send({
+  await send({
     from:    FROM_EMAIL,
     to:      ADMIN_EMAIL,
     subject: `🔥 New builder joined BuildFeed: @${github_username}`,
@@ -55,7 +60,7 @@ export async function sendWelcomeEmail(user, githubEmail) {
 
   const { github_username, name, momentum_score } = user
 
-  await resend.emails.send({
+  await send({
     from:    FROM_EMAIL,
     to:      githubEmail,
     subject: `Welcome to BuildFeed, @${github_username} 🔥`,

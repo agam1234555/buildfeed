@@ -4,13 +4,21 @@ import { usePathname } from 'next/navigation'
 import { Zap, LogOut } from 'lucide-react'
 import { useAuth } from '@/lib/useAuth'
 import { API_BASE_URL } from '@/services/api'
+import { DEMO } from '@/services/demo'
 import { getMomentumColor } from '@/lib/utils'
 
 export default function Navbar() {
-  const path          = usePathname()
+  const path          = usePathname().replace(/(.)\/$/, '$1')
   const { user, loading, logout } = useAuth()
 
   return (
+    <>
+    {DEMO && (
+      <p className="bg-[#00e676] text-[#04150c] text-xs text-center px-4 py-2">
+        Demo with made-up people and projects.{' '}
+        <a className="font-semibold underline" href="https://github.com/agam1234555/buildfeed">See the code</a>
+      </p>
+    )}
     <nav className="sticky top-0 z-50 border-b border-[#2a2a2a] bg-[#0a0a0a]/90 backdrop-blur-md">
       <div className="max-w-5xl mx-auto px-4 h-12 flex items-center gap-3">
 
@@ -74,7 +82,7 @@ export default function Navbar() {
                 <LogOut size={11} />
               </button>
             </div>
-          ) : !loading ? (
+          ) : !loading && !DEMO ? (
             // Logged out state
             <a
               href={`${API_BASE_URL}/auth/github`}
@@ -91,5 +99,6 @@ export default function Navbar() {
 
       </div>
     </nav>
+    </>
   )
 }

@@ -1,15 +1,15 @@
 'use client'
-import { use } from 'react'
-import useSWR from 'swr'
+import { useState } from 'react'
+import useSWR, { mutate as globalMutate } from 'swr'
 import Link from 'next/link'
-import { MapPin, Globe, GitCommit, Package, RefreshCw, ExternalLink, Github } from 'lucide-react'
+import { MapPin, Globe, GitCommit, Package, RefreshCw, ExternalLink } from 'lucide-react'
+import { IconBrandGithub } from '@tabler/icons-react'
 import Navbar from '@/components/ui/Navbar'
-import MomentumScore from '@/components/ui/MomentumScore'
+import MomentumScore from '@/components/shared/MomentumScore'
 import StackBadges from '@/components/ui/StackBadges'
-import { usersApi } from '@/lib/api'
+import { usersApi } from '@/services/api'
+import { DEMO } from '@/services/demo'
 import { timeAgo, truncate, getMomentumColor } from '@/lib/utils'
-
-interface Props { params: Promise<{ username: string }> }
 
 // ── Initials avatar ───────────────────────────────────────────────────────────
 const COLORS = [
@@ -27,19 +27,24 @@ function avatarColor(s: string): [string,string] {
 
 // ── Commit heatmap ────────────────────────────────────────────────────────────
 function Heatmap({ activity }: { activity: any[] }) {
-  // Build 26-week grid (182 days)
-  const today   = new Date()
-  const grid: number[] = Array(182).fill(0)
+  // Build 52-week x 7-day grid (like GitHub contribution graph)
+  const today = new Date()
+  const dayMap: Record<string, number> = {}
 
   for (const row of activity) {
-    const date  = new Date(row.commit_date)
-    const daysAgo = Math.floor((today.getTime() - date.getTime()) / 86400000)
-    if (daysAgo >= 0 && daysAgo < 182) {
-      grid[181 - daysAgo] += (row.commit_count || 1)
-    }
+    dayMap[row.commit_date] = (dayMap[row.commit_date] || 0) + (row.commit_count || 1)
   }
 
-  const max = Math.max(...grid, 1)
+  // Build array of 364 days (52 weeks), oldest first
+  const days: { date: string; count: number }[] = []
+  for (let i = 363; i >= 0; i--) {
+    const d = new Date(today)
+    d.setDate(d.getDate() - i)
+    const dateStr = d.toISOString().split('T')[0]
+    days.push({ date: dateStr, count: dayMap[dateStr] || 0 })
+  }
+
+  const max = Math.max(...days.map(d => d.count), 1)
   function level(n: number) {
     if (n === 0) return 0
     const pct = n / max
@@ -48,22 +53,33 @@ function Heatmap({ activity }: { activity: any[] }) {
     if (pct < 0.75) return 3
     return 4
   }
+  const BG = ['#1a1a1a','rgba(0,230,118,0.20)','rgba(0,230,118,0.40)','rgba(0,230,118,0.65)','#00e676']
 
-  const BG = ['#222','rgba(0,230,118,0.15)','rgba(0,230,118,0.35)','rgba(0,230,118,0.60)','rgba(0,230,118,0.90)']
-
+  // Render as 7 rows x 52 cols (row = day of week, col = week)
   return (
-    <div
-      className="grid gap-[3px] mt-2"
-      style={{ gridTemplateColumns: 'repeat(26, 1fr)' }}
-    >
-      {grid.map((n, i) => (
-        <div
-          key={i}
-          title={`${n} commits`}
-          className="aspect-square rounded-[2px]"
-          style={{ background: BG[level(n)] }}
-        />
-      ))}
+    <div className="mt-2 overflow-x-auto">
+      <div
+        className="grid gap-[2px] min-w-0"
+        style={{
+          gridTemplateRows:    'repeat(7, 11px)',
+          gridTemplateColumns: 'repeat(52, 11px)',
+          gridAutoFlow:        'column',
+          width:               'fit-content',
+        }}
+      >
+        {days.map((d, i) => (
+          <div
+            key={i}
+            title={`${d.date}: ${d.count} commits`}
+            style={{
+              width: 11, height: 11,
+              borderRadius: 2,
+              background: BG[level(d.count)],
+              flexShrink: 0,
+            }}
+          />
+        ))}
+      </div>
     </div>
   )
 }
@@ -74,6 +90,7 @@ function ProjectCard({ project }: { project: any }) {
     active:    ['#00e676','rgba(0,230,118,0.1)'],
     shipped:   ['#4da6ff','rgba(77,166,255,0.1)'],
     wip:       ['#ff6b35','rgba(255,107,53,0.1)'],
+    paused:    ['#888','rgba(136,136,136,0.1)'],
     abandoned: ['#555','rgba(85,85,85,0.1)'],
   }
   const [sc, sbg] = STATUS[project.status] || STATUS.wip
@@ -123,7 +140,7 @@ function ProjectCard({ project }: { project: any }) {
           )}
           <a href={project.github_url} target="_blank" rel="noopener noreferrer"
              className="btn-ghost py-1 px-2">
-            <Github size={11} />
+            <IconBrandGithub size={11} />
           </a>
         </div>
       </div>
@@ -132,9 +149,7 @@ function ProjectCard({ project }: { project: any }) {
 }
 
 // ── Page ──────────────────────────────────────────────────────────────────────
-export default function ProfilePage({ params }: Props) {
-  const { username } = use(params)
-
+export default function ProfileView({ username }: { username: string }) {
   const { data: user, isLoading, mutate } = useSWR(
     `profile/${username}`,
     () => usersApi.getProfile(username)
@@ -145,9 +160,15 @@ export default function ProfilePage({ params }: Props) {
     () => usersApi.getActivity(username)
   )
 
+  const [isSyncing, setIsSyncing] = useState(false)
+
   async function handleSync() {
+    if (isSyncing) return
+    setIsSyncing(true)
     await usersApi.syncUser(username)
-    mutate()
+    await mutate() // refresh profile
+    await globalMutate(`activity/${username}`) // refresh heatmap
+    setIsSyncing(false)
   }
 
   if (isLoading) return (
@@ -173,7 +194,7 @@ export default function ProfilePage({ params }: Props) {
   const [color, bg] = avatarColor(username)
   const momentumColor = getMomentumColor(user.momentum_score)
 
-  const active    = (user.projects || []).filter((p: any) => p.status === 'active' || p.status === 'wip')
+  const active    = (user.projects || []).filter((p: any) => ['active', 'wip', 'paused'].includes(p.status))
   const shipped   = (user.projects || []).filter((p: any) => p.status === 'shipped')
   const abandoned = (user.projects || []).filter((p: any) => p.status === 'abandoned')
 
@@ -194,20 +215,38 @@ export default function ProfilePage({ params }: Props) {
             </div>
 
             <div className="flex-1 min-w-0">
-              <div className="flex items-start justify-between gap-3">
+          <div className="flex items-start justify-between gap-3 flex-wrap">
                 <div>
-                  <h1 className="font-mono text-lg font-bold text-t1">{username}</h1>
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <h1 className="font-mono text-lg font-bold text-t1">{username}</h1>
+                    {user.is_founder ? (
+                      <span className="text-[9px] font-mono px-2 py-0.5 rounded border
+                                       bg-yellow/10 border-yellow/30 text-yellow">
+                        ⚡ Founder
+                      </span>
+                    ) : user.is_claimed ? (
+                      <span className="text-[9px] font-mono px-2 py-0.5 rounded border
+                                       bg-green/10 border-green/30 text-green">
+                        ✓ Verified
+                      </span>
+                    ) : (
+                      <span className="text-[9px] font-mono px-2 py-0.5 rounded border
+                                       bg-blue/10 border-blue/20 text-blue">
+                        Not claimed yet
+                      </span>
+                    )}
+                  </div>
                   {user.name && user.name !== username && (
                     <p className="text-t2 text-xs mt-0.5">{user.name}</p>
                   )}
                 </div>
-                <div className="flex gap-2 shrink-0">
-                  <button onClick={handleSync} className="btn-ghost py-1 px-2 text-[10px]">
-                    <RefreshCw size={11} /> Sync
-                  </button>
+                <div className="flex gap-2">
+                  {!DEMO && <button onClick={handleSync} disabled={isSyncing} className={`btn-ghost py-1 px-2 text-[10px] ${isSyncing ? 'opacity-50 cursor-not-allowed' : ''}`}>
+                    <RefreshCw size={11} className={isSyncing ? 'animate-spin' : ''} /> <span className="hidden sm:inline">{isSyncing ? 'Syncing...' : 'Sync'}</span>
+                  </button>}
                   <a href={user.github_url} target="_blank" rel="noopener noreferrer"
                      className="btn-ghost py-1 px-2 text-[10px]">
-                    <Github size={11} /> GitHub
+                    <IconBrandGithub size={11} /> <span className="hidden sm:inline">GitHub</span>
                   </a>
                 </div>
               </div>
@@ -238,7 +277,7 @@ export default function ProfilePage({ params }: Props) {
           </div>
 
           {/* Stats */}
-          <div className="grid grid-cols-4 gap-px bg-[#2a2a2a] mt-4 rounded-lg overflow-hidden">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-px bg-[#2a2a2a] mt-4 rounded-lg overflow-hidden">
             {[
               { val: user.momentum_score, label: 'momentum', color: momentumColor },
               { val: shipped.length,      label: 'shipped',  color: '#4da6ff'     },
@@ -262,7 +301,7 @@ export default function ProfilePage({ params }: Props) {
 
           <div className="mt-4">
             <p className="text-t3 text-[10px] font-mono mb-1">
-              Commit activity — last 6 months
+              Commit activity, last 12 months
             </p>
             <Heatmap activity={activity || []} />
           </div>
@@ -284,7 +323,7 @@ export default function ProfilePage({ params }: Props) {
             <div>
               <div className="flex items-center gap-2 mb-2">
                 <span className="w-1.5 h-1.5 rounded-full bg-green animate-pulse" />
-                <span className="font-mono text-xs font-semibold text-t2">Currently building</span>
+                <span className="font-mono text-xs font-semibold text-t2">Building</span>
               </div>
               <div className="space-y-2">
                 {active.map((p: any) => <ProjectCard key={p.id} project={p} />)}

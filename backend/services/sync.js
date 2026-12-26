@@ -1,8 +1,10 @@
 import { supabase } from '../config/supabase.js'
 import { buildUserProfile } from './github.js'
 import { updateMomentumScore } from './momentum.js'
+import { isUsername } from '../lib/validate.js'
 
 export async function syncUser(githubUsername) {
+  if (!isUsername(githubUsername)) throw new Error('Invalid GitHub username')
   console.log(`[sync] Starting sync for ${githubUsername}`)
 
   // Build profile from GitHub
@@ -35,14 +37,14 @@ export async function syncUser(githubUsername) {
 
   // Update commit activity in the database using the existing script
   try {
-    const { exec } = await import('child_process')
+    const { execFile } = await import('child_process')
     const { promisify } = await import('util')
-    const execAsync = promisify(exec)
+    const execFileAsync = promisify(execFile) // no shell, so a username can never be run as a command
     const path = await import('path')
     const { fileURLToPath } = await import('url')
     const backendRoot = path.join(path.dirname(fileURLToPath(import.meta.url)), '..')
     
-    await execAsync(`node sync_commit_activity.js ${githubUsername}`, { cwd: backendRoot })
+    await execFileAsync(process.execPath, ['sync_commit_activity.js', githubUsername], { cwd: backendRoot })
   } catch (err) {
     console.error(`[sync] Failed to sync commit activity for ${githubUsername}:`, err.message)
   }

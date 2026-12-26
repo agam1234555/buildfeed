@@ -21,8 +21,8 @@ module.exports = {
         yellow:  '#ffd93d',
         purple:  '#b388ff',
         t1:      '#f0f0f0',
-        t2:      '#888888',
-        t3:      '#555555',
+        t2:      '#a3a3a3',
+        t3:      '#808080',
       },
       animation: {
         'slide-up':   'slideUp 0.3s ease forwards',

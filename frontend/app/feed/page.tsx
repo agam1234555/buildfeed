@@ -1,9 +1,12 @@
 'use client'
 import { useState, useEffect } from 'react'
+import Link from 'next/link'
 import useSWR from 'swr'
+import useSWRInfinite from 'swr/infinite'
 import Navbar from '@/components/ui/Navbar'
 import BuilderCard from '@/components/feed/BuilderCard'
-import { feedApi } from '@/services/api'
+import { API_BASE_URL, feedApi } from '@/services/api'
+import { DEMO } from '@/services/demo'
 import { Flame, Clock, Package, TrendingUp, Zap } from 'lucide-react'
 import { getMomentumColor } from '@/lib/utils'
 
@@ -64,7 +67,6 @@ function TopStacks({ users }: { users: any[] }) {
 
 export default function FeedPage() {
   const [sort, setSort] = useState('momentum')
-  const [page, setPage] = useState(1)
   const [loggedIn, setLoggedIn] = useState(false)
 
   useEffect(() => {
@@ -73,10 +75,14 @@ export default function FeedPage() {
     }
   }, [])
 
-  const { data, isLoading } = useSWR(
-    ['feed', sort, page],
-    () => feedApi.getFeed({ sort, page, limit: 20 })
+  // Each "Load more" adds a page below the ones already shown.
+  const { data: pages, isLoading, setSize } = useSWRInfinite(
+    (i: number, prev: any) => (prev && !prev.hasMore ? null : ['feed', sort, i + 1]),
+    ([, s, page]: [string, string, number]) => feedApi.getFeed({ sort: s, page, limit: 20 })
   )
+  const users = (pages || []).flatMap((p: any) => p?.users || [])
+  const hasMore = pages?.[pages.length - 1]?.hasMore
+  const failed = pages && !pages[0]
 
   const { data: trending } = useSWR('trending', feedApi.getTrending)
   const { data: stats } = useSWR('stats', feedApi.getStats)
@@ -89,10 +95,10 @@ export default function FeedPage() {
         {/* Header */}
         <div className="mb-5">
           <h1 className="font-mono text-xl md:text-2xl font-bold text-t1 mb-1">
-            Builder<span className="text-green">Feed</span>
+            Build<span className="text-green">Feed</span>
           </h1>
           <p className="text-t2 text-xs">
-            SRM developers ranked by what they ship — not what they post.
+            SRM developers ranked by what they ship, not what they post.
           </p>
         </div>
 
@@ -104,7 +110,7 @@ export default function FeedPage() {
               {SORTS.map(({ key, label, Icon }) => (
                 <button
                   key={key}
-                  onClick={() => { setSort(key); setPage(1) }}
+                  onClick={() => setSort(key)}
                   className={`pill flex items-center gap-1.5 ${sort === key ? 'pill-active' : 'pill-passive'}`}
                 >
                   <Icon size={11} />{label}
@@ -122,18 +128,18 @@ export default function FeedPage() {
             ) : (
               <>
                 <div className="space-y-3">
-                  {(data?.users || []).map((user: any) => (
+                  {users.map((user: any) => (
                     <BuilderCard key={user.id} user={user} />
                   ))}
                 </div>
-                {data?.users?.length === 0 && (
+                {users.length === 0 && (
                   <div className="text-center py-20 text-t3 font-mono text-xs">
-                    No builders found.
+                    {failed ? 'The feed could not be loaded. Please try again in a minute.' : 'No builders found.'}
                   </div>
                 )}
-                {data?.hasMore && (
+                {hasMore && (
                   <div className="mt-5 text-center">
-                    <button onClick={() => setPage(p => p + 1)} className="btn-ghost">
+                    <button onClick={() => setSize(n => n + 1)} className="btn-ghost">
                       Load more
                     </button>
                   </div>
@@ -165,10 +171,10 @@ export default function FeedPage() {
                     >
                       {u.github_username.slice(0,2).toUpperCase()}
                     </div>
-                    <a href={`/profile/${u.github_username}`}
+                    <Link href={`/profile/${u.github_username}`}
                        className="font-mono text-xs text-t1 hover:text-green transition-colors flex-1 truncate">
                       {u.github_username}
-                    </a>
+                    </Link>
                     <span className="font-mono text-xs" style={{ color: getMomentumColor(u.momentum_score) }}>
                       {u.momentum_score}
                     </span>
@@ -178,7 +184,7 @@ export default function FeedPage() {
             </div>
 
             {/* Top stacks — pull from users stack arrays, not categories */}
-            <TopStacks users={data?.users || []} />
+            <TopStacks users={users} />
 
             {/* Quick stats */}
             <div className="card">
@@ -199,7 +205,7 @@ export default function FeedPage() {
             </div>
 
             {/* Founder Widget */}
-            <a href="/profile/agam1234555" className="card border-green/20 hover:border-green/50 transition-colors block cursor-pointer group">
+            {!DEMO && <Link href="/profile/agam1234555" className="card border-green/20 hover:border-green/50 transition-colors block cursor-pointer group">
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-full border border-green/30 bg-green/10 flex items-center justify-center shrink-0">
                   <span className="font-mono text-lg font-bold text-green">⚡</span>
@@ -214,22 +220,22 @@ export default function FeedPage() {
                   <p className="text-t3 text-[10px] mt-0.5">Building BuildFeed</p>
                 </div>
               </div>
-            </a>
+            </Link>}
 
             {/* What is this */}
-            <div className={`card border-green/20 ${!loggedIn ? 'fixed bottom-4 left-4 right-4 z-50 shadow-2xl bg-[#0a0a0a]/95 backdrop-blur-md lg:static lg:shadow-none lg:bg-[#111] lg:z-auto' : ''}`}>
+            <div className={`card border-green/20 ${!loggedIn && !DEMO ? 'fixed bottom-4 left-4 right-4 z-50 shadow-2xl bg-[#0a0a0a]/95 backdrop-blur-md lg:static lg:shadow-none lg:bg-[#111] lg:z-auto' : ''}`}>
               <div className="flex items-center gap-2 mb-2">
                 <Zap size={12} className="text-green" />
                 <span className="font-mono text-xs font-semibold">What is this?</span>
               </div>
               <p className="text-t2 text-[11px] leading-relaxed mb-3">
                 BuildFeed ranks SRM developers by{' '}
-                <span className="text-t1">actual output</span> — repos, commits, shipped projects.
+                <span className="text-t1">actual output</span>: repos, commits, shipped projects.
                 No followers. No influencers.
               </p>
-              {!loggedIn && (
+              {!loggedIn && !DEMO && (
                 <a
-                  href={`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001'}/auth/github`}
+                  href={`${API_BASE_URL}/auth/github`}
                   className="btn-primary w-full justify-center text-[11px]"
                 >
                   Add your GitHub

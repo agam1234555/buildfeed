@@ -1,5 +1,6 @@
+import { DEMO, demoApi } from './demo';
+
 export const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
-export const WS_BASE_URL = process.env.NEXT_PUBLIC_WS_URL || 'ws://localhost:8000/api/ws';
 
 export interface UserResponse {
   id: string;
@@ -36,28 +37,9 @@ export interface DetailedBuilderProfile extends UserResponse {
   activities: any[];
 }
 
-export async function fetchFeed(search?: string, sort: string = 'momentum', stack?: string): Promise<any> {
-  try {
-    const searchParams = new URLSearchParams({ limit: '20', sort });
-    if (search) searchParams.append('search', search);
-    if (stack) searchParams.append('stack', stack);
-
-    const res = await fetch(`${API_BASE_URL}/feed?${searchParams.toString()}`, {
-      next: { revalidate: (search || sort !== 'momentum' || stack) ? 0 : 60 } // Don't cache custom queries
-    });
-    if (!res.ok) {
-      const text = await res.text();
-      throw new Error(`Failed to fetch feed: ${res.status} ${res.statusText} - ${text}`);
-    }
-    return await res.json();
-  } catch (error) {
-    console.error("Error fetching feed", error);
-    return null;
-  }
-}
-
 export const feedApi = {
   getFeed: async ({ sort = 'momentum', page = 1, limit = 20, search = '' } = {}) => {
+    if (DEMO) return demoApi.feed(sort, page, limit);
     try {
       const searchParams = new URLSearchParams({ sort, page: page.toString(), limit: limit.toString() });
       if (search) searchParams.append('search', search);
@@ -74,6 +56,7 @@ export const feedApi = {
     }
   },
   getTrending: async () => {
+    if (DEMO) return demoApi.trending();
     try {
       const res = await fetch(`${API_BASE_URL}/feed/trending`);
       if (!res.ok) throw new Error('Failed to fetch trending');
@@ -94,6 +77,7 @@ export const feedApi = {
     }
   },
   getStats: async () => {
+    if (DEMO) return demoApi.stats();
     try {
       const res = await fetch(`${API_BASE_URL}/feed/stats`);
       if (!res.ok) throw new Error('Failed to fetch stats');
@@ -106,6 +90,7 @@ export const feedApi = {
 };
 
 export async function fetchUserProfile(username: string): Promise<any> {
+  if (DEMO) return demoApi.profile(username);
   try {
     const res = await fetch(`${API_BASE_URL}/users/${username}`, {
       next: { revalidate: 60 }
@@ -124,6 +109,7 @@ export const usersApi = {
     return await fetchUserProfile(username);
   },
   getActivity: async (username: string) => {
+    if (DEMO) return demoApi.activity(username);
     try {
       const res = await fetch(`${API_BASE_URL}/users/${username}/activity`);
       if (res.status === 404) return null;
@@ -135,6 +121,7 @@ export const usersApi = {
     }
   },
   syncUser: async (username: string) => {
+    if (DEMO) return null;
     try {
       const res = await fetch(`${API_BASE_URL}/users/${username}/sync`, { method: 'POST' });
       return await res.json();
@@ -164,24 +151,3 @@ export const authApi = {
     }
   }
 };
-
-export async function claimProfile(username: string, email: string) {
-  const res = await fetch(`${API_BASE_URL}/users/${username}/claim`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json'
-    },
-    body: JSON.stringify({
-      github_username: username,
-      personal_email: email,
-      simulate_success: true
-    })
-  });
-  
-  const data = await res.json();
-  if (!res.ok) {
-    throw new Error(data.detail || 'Failed to claim profile');
-  }
-  
-  return data;
-}

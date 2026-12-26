@@ -1,24 +1,40 @@
-<div align="center">
-  <img src="https://raw.githubusercontent.com/github/explore/80688e429a7d4ef2fca1e82350fe8e3517d3494d/topics/terminal/terminal.png" width="80" alt="Terminal Icon" />
-  <h1>BuildFeed</h1>
-  <p><em>No followers. No influencers. Just builders.</em></p>
-  <p>An automated, commit-driven leaderboard and portfolio network specifically designed for university students to showcase what they actually ship.</p>
-</div>
+# BuildFeed
 
----
+A leaderboard for student developers that ranks people by what they build, not by followers. BuildFeed reads public GitHub activity, turns it into a momentum score from 0 to 100, and gives every builder a profile with their projects, stack and commit heatmap.
 
-## ⚡ What is BuildFeed?
+**[Open the live demo](https://agam1234555.github.io/buildfeed/)**. It runs in the browser with ten made-up builders, so it needs no login and shows nobody's real data.
 
-BuildFeed is a live platform that tracks, ranks, and visualizes student developers based on a proprietary **Momentum Score**. Instead of relying on social metrics like followers or stars, BuildFeed connects directly to a student's GitHub account and continuously monitors their commit activity, shipped repositories, and consistency over time.
+![Feed ranked by momentum](docs/feed.png)
 
-- **Automated Sync**: Background workers fetch repository data and commit histories.
-- **Dynamic Leaderboards**: Ranks builders by Momentum, Recent Activity, and Shipped Projects.
-- **Instant Portfolios**: Automatically generates stunning developer profiles with activity heatmaps and stack badges.
-- **Claim & Verify**: Students can claim their pre-enriched profiles using GitHub OAuth.
+**Stack:** Next.js 16, React 19, TypeScript, Tailwind CSS 4, SWR, Express 5, Supabase (PostgreSQL), GitHub OAuth, node-cron
 
-## 🏗️ Architecture
+**Checks:** 9 backend tests run against a stand-in database on every push.
 
-BuildFeed is built on a modern, decoupled architecture designed for speed and real-time background processing.
+## Contents
+
+- [Features](#features)
+- [Screenshots](#screenshots)
+- [How it works](#how-it-works)
+- [Run the demo locally](#run-the-demo-locally)
+- [Run the full app](#run-the-full-app)
+- [Security](#security)
+- [Known limits](#known-limits)
+
+## Features
+
+- **Feed:** builders sorted by momentum, latest activity or number of repositories, with more loading as you go.
+- **Discover:** search by name, username or bio, and filter by one or more technologies.
+- **Profiles:** projects grouped as building, shipped or abandoned, with a 12-month commit heatmap.
+- **Claiming:** a student signs in with GitHub to mark their profile as verified.
+- **Automatic updates:** GitHub data syncs once a day and scores are recalculated every six hours.
+
+## Screenshots
+
+| Builder profile | Search by stack |
+| --- | --- |
+| ![Profile with score and heatmap](docs/profile.png) | ![Discover page filtered to Python](docs/discover.png) |
+
+## How it works
 
 ```mermaid
 graph TD
@@ -39,128 +55,78 @@ graph TD
     %% Connections
     Client <--> |HTTPS| NextJS
     NextJS <--> |REST / JSON| Express
-    Express <--> |pg_stat / API| Supabase
+    Express <--> |queries| Supabase
     Workers --> |Upsert Data| Supabase
     Workers <--> |Fetch Repos & Commits| GitHubAPI
     Express <--> |OAuth Token Exchange| GitHubAPI
 ```
 
-## 🔄 Core Workflows
+| Folder | What is in it |
+| --- | --- |
+| `frontend/app` | Feed, discover, profile and sign-in pages |
+| `frontend/services` | API client, and the sample data used by the demo |
+| `backend/routes` | Feed, user and GitHub sign-in endpoints |
+| `backend/services` | GitHub fetching, scoring, syncing and email |
+| `backend/lib/validate.js` | Input checks and the list of fields that may be public |
+| `backend/test` | API and scoring tests |
 
-### 1. Data Ingestion & Scoring Pipeline
-The backend runs scheduled cron jobs that automatically parse student GitHub activity to calculate the Momentum Score.
+## Run the demo locally
 
-```mermaid
-sequenceDiagram
-    participant Cron as Sync Worker
-    participant API as GitHub API
-    participant DB as Supabase
-    
-    Cron->>DB: Fetch list of users (last_synced > 24h)
-    loop Every User
-        Cron->>API: Fetch Top 100 Repositories
-        API-->>Cron: Repo JSON Data
-        Cron->>Cron: Calculate Momentum Score based on Recency
-        Cron->>Cron: Analyze Repo Languages (Tech Stack)
-        Cron->>Cron: Categorize Projects (Shipped / WIP)
-        Cron->>DB: Upsert updated User & Projects
-    end
-```
+You need Node.js 20.9 or newer. No keys are needed.
 
-### 2. Authentication & Profile Claiming
-When a student logs in, the system checks if they exist in the pre-enriched university CSV database. If they don't, it creates a fresh profile instantly.
-
-```mermaid
-flowchart TD
-    A[User clicks 'Login with GitHub'] --> B[GitHub OAuth Authorization]
-    B --> C{User exists in DB?}
-    C -->|Yes| D[Mark profile as `is_claimed: true`]
-    C -->|No| E[Create new profile with `momentum: 0`]
-    E --> F[Trigger Background Sync Asynchronously]
-    D --> G[Redirect to Frontend Profile Page]
-    F --> G
-```
-
-## 🛠️ Tech Stack
-
-### Frontend
-- **Framework**: [Next.js](https://nextjs.org/) (App Router, Server Components)
-- **Styling**: Tailwind CSS (Custom Dark/Neon aesthetic)
-- **Icons**: Lucide React & Tabler Icons
-- **Data Fetching**: Native Fetch (Server side) & SWR (Client side)
-
-### Backend
-- **Server**: Node.js with [Express](https://expressjs.com/)
-- **Database**: [Supabase](https://supabase.com/) (PostgreSQL)
-- **Authentication**: Custom GitHub OAuth Implementation
-- **Workers**: Node.js scripts (`sync_github_data.js`, `sync_commit_activity.js`)
-
-## 🚀 Getting Started
-
-### Prerequisites
-- Node.js 18+
-- A Supabase Project
-- A GitHub OAuth App (for Client ID / Secret)
-- A GitHub Personal Access Token (for API limit extensions)
-
-### 1. Clone & Install
 ```bash
-git clone https://github.com/yourusername/buildfeed.git
-cd buildfeed
-
-# Install backend dependencies
-cd backend
+git clone https://github.com/agam1234555/buildfeed.git
+cd buildfeed/frontend
 npm install
-
-# Install frontend dependencies
-cd ../frontend
-npm install
+npm run dev:demo
 ```
 
-### 2. Environment Variables
-Create a `.env` file in the `backend` directory:
+Open http://localhost:4000. In Windows PowerShell, use `$env:NEXT_PUBLIC_DEMO=1; npm run dev` as the last command.
+
+## Run the full app
+
+You need a Supabase project, a GitHub OAuth app and a GitHub access token.
+
+Create `backend/.env`:
+
 ```env
-# Backend / backend/.env
 SUPABASE_URL=https://your-project.supabase.co
 SUPABASE_SERVICE_KEY=your_service_role_key
-
 GITHUB_CLIENT_ID=your_oauth_client_id
 GITHUB_CLIENT_SECRET=your_oauth_client_secret
-GITHUB_TOKEN=your_personal_access_token
-
+GITHUB_TOKEN=your_access_token
 FRONTEND_URL=http://localhost:4000
 BACKEND_URL=http://localhost:3001
-PORT=3001
+# Optional. Without it, no emails are sent.
+RESEND_API_KEY=
 ```
 
-Create a `.env.local` file in the `frontend` directory:
+Create `frontend/.env.local`:
+
 ```env
-# Frontend / frontend/.env.local
 NEXT_PUBLIC_API_URL=http://localhost:3001
 ```
 
-### 3. Database Setup
-1. Run the schema SQL found in `backend/auth/schema_patch_v2.sql` (if applicable) in your Supabase SQL Editor to create the `users` and `projects` tables.
-2. (Optional) Run the ingestion script to populate data from a CSV:
-   ```bash
-   cd backend
-   node scripts/import_srm_data.js SRM_V4_HIGH.csv
-   ```
+Then start each part in its own terminal:
 
-### 4. Run Locally
-Start the backend API (Runs on Port 3001):
 ```bash
-cd backend
-npm run dev
+cd backend && npm install && npm start
+cd frontend && npm install && npm run dev
 ```
 
-Start the Next.js Frontend (Runs on Port 4000):
-```bash
-cd frontend
-npm run dev
-```
+Run the tests with `npm test` inside `backend`.
 
-Visit `http://localhost:4000` to view the application!
+## Security
 
-## 📜 License
-MIT License. Created by [Yashvardhan / Agam] and the BuildFeed team.
+- Usernames are checked against GitHub's rules before use, and syncing no longer goes through a shell command.
+- The API returns a fixed list of public fields. Email addresses and registration numbers are never sent.
+- Search text is cleaned before it reaches a database filter.
+- Syncing is rate limited.
+
+The tests cover these rules.
+
+## Known limits
+
+- Sign-in keeps only a user ID in the browser. It needs a signed session before any page that edits private data is added.
+- `backend/db` holds the profile-claiming change only. The full database schema is not in this repository yet.
+- Momentum measures public GitHub activity, so private work does not count.

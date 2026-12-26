@@ -1,5 +1,6 @@
 import express from 'express'
 import { supabase } from '../config/supabase.js'
+import { intBetween, searchTerm } from '../lib/validate.js'
 
 const router = express.Router()
 
@@ -15,13 +16,12 @@ router.get('/', async (req, res) => {
     const {
       sort = 'momentum',
       stack,
-      category,
-      search,
-      page = 1,
-      limit = 20
+      category
     } = req.query
-
-    const offset = (parseInt(page) - 1) * parseInt(limit)
+    const search = searchTerm(req.query.search)
+    const page = intBetween(req.query.page, 1, 1, 100000)
+    const limit = intBetween(req.query.limit, 20, 1, 5000)
+    const offset = (page - 1) * limit
 
     let query = supabase
       .from('users')
@@ -31,7 +31,7 @@ router.get('/', async (req, res) => {
         total_projects, last_commit_at, is_claimed,
         projects (
           id, name, description, github_url, demo_url,
-          stack, stars, status, last_commit_at
+          stack, stars, status, last_commit_at, problem_category
         )
       `, { count: 'exact' })
 
@@ -58,7 +58,7 @@ router.get('/', async (req, res) => {
         query = query.order('momentum_score', { ascending: false })
     }
 
-    query = query.range(offset, offset + parseInt(limit) - 1)
+    query = query.range(offset, offset + limit - 1)
 
     const { data, error, count } = await query
     if (error) throw error
@@ -74,9 +74,9 @@ router.get('/', async (req, res) => {
     res.json({
       users: filtered,
       total: count,
-      page: parseInt(page),
-      limit: parseInt(limit),
-      hasMore: offset + parseInt(limit) < count
+      page,
+      limit,
+      hasMore: offset + limit < count
     })
   } catch (err) {
     console.error('[feed] Error:', err.message)

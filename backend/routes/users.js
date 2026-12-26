@@ -1,8 +1,10 @@
 import express from 'express'
 import { supabase } from '../config/supabase.js'
 import { syncUser } from '../services/sync.js'
+import { checkUsername, publicUser, searchTerm } from '../lib/validate.js'
 
 const router = express.Router()
+router.param('username', checkUsername)
 
 // ── GET /users/:username — public profile ─────────────────────────────────────
 router.get('/:username', async (req, res) => {
@@ -29,18 +31,11 @@ router.get('/:username', async (req, res) => {
       return (order[a.status] ?? 99) - (order[b.status] ?? 99)
     })
 
-    res.json(data)
+    res.json(publicUser(data))
   } catch (err) {
     res.status(500).json({ error: 'Failed to fetch profile' })
   }
 })
-
-import { exec } from 'child_process'
-import path from 'path'
-import { fileURLToPath } from 'url'
-
-const __filename = fileURLToPath(import.meta.url)
-const __dirname = path.dirname(__filename)
 
 // ── POST /users/:username/sync ────────────────────────────────────────────────
 router.post('/:username/sync', async (req, res) => {
@@ -52,33 +47,6 @@ router.post('/:username/sync', async (req, res) => {
   } catch (err) {
     console.error(`Sync error for ${req.params.username}:`, err.message)
     res.status(500).json({ error: 'Sync failed' })
-  }
-})
-
-// ── POST /users/:username/claim ───────────────────────────────────────────────
-router.post('/:username/claim', async (req, res) => {
-  try {
-    const { username } = req.params
-    const { personal_email, simulate_success } = req.body
-
-    const { data: user, error: findError } = await supabase
-      .from('users')
-      .select('id, personal_email')
-      .eq('github_username', username)
-      .single()
-
-    if (findError) return res.status(404).json({ detail: 'User not found' })
-
-    const { error: updateError } = await supabase
-      .from('users')
-      .update({ personal_email })
-      .eq('id', user.id)
-
-    if (updateError) throw updateError
-
-    res.json({ message: `Profile ${username} successfully claimed!` })
-  } catch (err) {
-    res.status(500).json({ detail: 'Claim failed' })
   }
 })
 
@@ -114,7 +82,8 @@ router.get('/:username/activity', async (req, res) => {
 // ── GET /users?q= — search ────────────────────────────────────────────────────
 router.get('/', async (req, res) => {
   try {
-    const { q, stack } = req.query
+    const { stack } = req.query
+    const q = searchTerm(req.query.q)
     if (!q && !stack) return res.json([])
 
     let query = supabase

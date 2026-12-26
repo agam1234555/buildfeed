@@ -3,7 +3,7 @@
 @import "tailwindcss";
 @config "../tailwind.config.js";
 
-* { box-sizing: border-box; margin: 0; padding: 0; }
+/* No reset here: Tailwind has one, and an unlayered rule would override every padding and margin class. */
 
 html { scroll-behavior: smooth; }
 

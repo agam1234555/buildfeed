@@ -1,0 +1,59 @@
+import express from 'express'
+import cors from 'cors'
+import helmet from 'helmet'
+import rateLimit from 'express-rate-limit'
+import 'dotenv/config'
+
+import authRoutes from './routes/auth.js'
+import feedRoutes from './routes/feed.js'
+import userRoutes from './routes/users.js'
+
+export const app = express()
+app.set('trust proxy', 1) // Trust Railway reverse proxy for rate limiting
+
+// ─── Security ─────────────────────────────────────────────────────────────
+app.use(helmet())
+app.use(cors({
+  origin: process.env.FRONTEND_URL || 'http://localhost:3000',
+  credentials: true
+}))
+
+// ─── Rate limiting ────────────────────────────────────────────────────────
+const limiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 min
+  max: 1000,
+  message: { error: 'Too many requests, slow down.' }
+})
+app.use(limiter)
+
+// Stricter limit for sync endpoint
+const syncLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000, // 1 hour
+  max: 5,
+  message: { error: 'Sync rate limit exceeded. Try again later.' }
+})
+
+// ─── Body parsing ─────────────────────────────────────────────────────────
+app.use(express.json())
+
+// ─── Routes ───────────────────────────────────────────────────────────────
+app.use('/auth', authRoutes)
+app.use('/feed', feedRoutes)
+app.use('/users/:username/sync', syncLimiter) // must come before the route it limits
+app.use('/users', userRoutes)
+
+// ─── Health check ─────────────────────────────────────────────────────────
+app.get('/health', (req, res) => {
+  res.json({ status: 'ok', timestamp: new Date().toISOString() })
+})
+
+// ─── 404 ──────────────────────────────────────────────────────────────────
+app.use((req, res) => {
+  res.status(404).json({ error: 'Route not found' })
+})
+
+// ─── Error handler ────────────────────────────────────────────────────────
+app.use((err, req, res, next) => {
+  console.error('[error]', err.message)
+  res.status(500).json({ error: 'Internal server error' })
+})

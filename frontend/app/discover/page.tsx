@@ -4,7 +4,6 @@ import useSWR from 'swr'
 import Link from 'next/link'
 import Navbar from '@/components/ui/Navbar'
 import StackBadges from '@/components/ui/StackBadges'
-import MomentumScore from '@/components/ui/MomentumScore'
 import { feedApi } from '@/services/api'
 import { timeAgo, getMomentumColor } from '@/lib/utils'
 import { Search, X } from 'lucide-react'
@@ -157,7 +156,7 @@ export default function DiscoverPage() {
             Discover<span className="text-green"> builders</span>
           </h1>
           <p className="text-t2 text-xs">
-            Filter by stack, search by name. {totalBuilders} verified SRM builders.
+            Filter by stack, search by name. {totalBuilders} SRM builders.
           </p>
         </div>
 
