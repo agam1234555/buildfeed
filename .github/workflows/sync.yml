@@ -1,0 +1,40 @@
+name: Nightly GitHub sync
+on:
+  schedule:
+    - cron: "37 20 * * *" # 02:07 in India
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: nightly-sync
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    env:
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+      GITHUB_TOKEN: ${{ secrets.SYNC_GITHUB_TOKEN || github.token }}
+      GITHUB_WAIT_ON_LIMIT: "1"
+    steps:
+      - id: ready
+        run: |
+          if [ -n "$SUPABASE_URL" ] && [ -n "$SUPABASE_SERVICE_KEY" ]; then
+            echo "yes=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::Add the SUPABASE_URL and SUPABASE_SERVICE_KEY repository secrets to turn the sync on."
+          fi
+      - if: steps.ready.outputs.yes
+        uses: actions/checkout@v4
+      - if: steps.ready.outputs.yes
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - if: steps.ready.outputs.yes
+        run: npm ci
+        working-directory: backend
+      - if: steps.ready.outputs.yes
+        run: node scripts/sync_all_github.js
+        working-directory: backend

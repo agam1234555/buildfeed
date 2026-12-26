@@ -10,6 +10,31 @@ const github = axios.create({
   }
 })
 
+// ─── Rate limits ──────────────────────────────────────────────────────────
+export function rateLimitWaitMs(err, now = Date.now()) {
+  const res = err.response
+  if (!res || ![403, 429].includes(res.status)) return null
+  const retryAfter = Number(res.headers['retry-after'])
+  if (retryAfter > 0) return retryAfter * 1000
+  if (String(res.headers['x-ratelimit-remaining']) !== '0') return null
+  return Math.max(0, Number(res.headers['x-ratelimit-reset']) * 1000 - now) + 1000
+}
+
+// The nightly job sets GITHUB_WAIT_ON_LIMIT and waits for the limit to reset. The web server never waits.
+github.interceptors.response.use(undefined, async err => {
+  const wait = rateLimitWaitMs(err)
+  if (wait === null || !process.env.GITHUB_WAIT_ON_LIMIT || err.config.waited) throw err
+  console.log(`[github] Rate limit reached, waiting ${Math.ceil(wait / 1000)}s`)
+  await new Promise(resolve => setTimeout(resolve, wait))
+  return github.request({ ...err.config, waited: true })
+})
+
+// One unreadable repo counts as empty. A rate limit must stop the sync, or it would save blank data.
+function emptyUnlessRateLimited(err) {
+  if (rateLimitWaitMs(err) !== null) throw err
+  return []
+}
+
 // ─── Detect primary stack from repo languages ─────────────────────────────
 const STACK_ALIASES = {
   JavaScript: 'JavaScript', TypeScript: 'TypeScript',
@@ -62,8 +87,8 @@ export async function fetchRepoLanguages(owner, repo) {
     return Object.keys(data)
       .filter(lang => STACK_ALIASES[lang])
       .slice(0, 5)
-  } catch {
-    return []
+  } catch (err) {
+    return emptyUnlessRateLimited(err)
   }
 }
 
@@ -72,8 +97,8 @@ export async function fetchCommitActivity(owner, repo) {
   try {
     const { data } = await github.get(`/repos/${owner}/${repo}/stats/commit_activity`)
     return data || []
-  } catch {
-    return []
+  } catch (err) {
+    return emptyUnlessRateLimited(err)
   }
 }
 
@@ -85,8 +110,8 @@ export async function fetchRecentCommits(owner, repo) {
       params: { since, per_page: 100 }
     })
     return data
-  } catch {
-    return []
+  } catch (err) {
+    return emptyUnlessRateLimited(err)
   }
 }
 

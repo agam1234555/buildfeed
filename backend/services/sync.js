@@ -61,11 +61,9 @@ export async function syncAllUsers() {
   const { data: users, error } = await supabase
     .from('users')
     .select('github_username')
+    .order('last_synced_at', { ascending: true, nullsFirst: true }) // oldest first, so a cut-off run resumes where it stopped
 
-  if (error) {
-    console.error('Failed to fetch users:', error.message)
-    return
-  }
+  if (error) throw new Error(`Could not read users: ${error.message}`)
 
   console.log(`[sync_all] Found ${users.length} users to sync.`)
 
@@ -89,4 +87,5 @@ export async function syncAllUsers() {
   }
 
   console.log(`\n[sync_all] Sync complete. Success: ${success}, Failed: ${failed}`)
+  return { success, failed }
 }
