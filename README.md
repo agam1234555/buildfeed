@@ -1,5 +1,7 @@
 # BuildFeed
 
+[![Test and deploy](https://github.com/agam1234555/buildfeed/actions/workflows/pages.yml/badge.svg)](https://github.com/agam1234555/buildfeed/actions/workflows/pages.yml)
+
 A leaderboard for student developers that ranks people by what they build, not by followers. BuildFeed reads public GitHub activity, turns it into a momentum score from 0 to 100, and gives every builder a profile with their projects, stack and commit heatmap.
 
 **[Open the live demo](https://agam1234555.github.io/buildfeed/)**. It runs in the browser with ten made-up builders, so it needs no login and shows nobody's real data.
@@ -12,15 +14,17 @@ A leaderboard for student developers that ranks people by what they build, not b
 
 ## Contents
 
-- [Features](#features)
-- [Screenshots](#screenshots)
-- [How it works](#how-it-works)
-- [Run the demo locally](#run-the-demo-locally)
-- [Run the full app](#run-the-full-app)
-- [Security](#security)
-- [Known limits](#known-limits)
+1. [Features](#1-features)
+2. [Screenshots](#2-screenshots)
+3. [How it works](#3-how-it-works)
+4. [Run the demo locally](#4-run-the-demo-locally)
+5. [Run the full app](#5-run-the-full-app)
+6. [Bugs found and fixed](#6-bugs-found-and-fixed)
+7. [Security](#7-security)
+8. [Known limits](#8-known-limits)
+9. [Interview cheat sheet](#9-interview-cheat-sheet)
 
-## Features
+## 1. Features
 
 - **Feed:** builders sorted by momentum, latest activity or number of repositories, with more loading as you go.
 - **Discover:** search by name, username or bio, and filter by one or more technologies.
@@ -28,13 +32,13 @@ A leaderboard for student developers that ranks people by what they build, not b
 - **Claiming:** a student signs in with GitHub to mark their profile as verified.
 - **Automatic updates:** GitHub data syncs once a day and scores are recalculated every six hours.
 
-## Screenshots
+## 2. Screenshots
 
 | Builder profile | Search by stack |
 | --- | --- |
 | ![Profile with score and heatmap](docs/profile.png) | ![Discover page filtered to Python](docs/discover.png) |
 
-## How it works
+## 3. How it works
 
 ```mermaid
 graph TD
@@ -70,7 +74,7 @@ graph TD
 | `backend/lib/validate.js` | Input checks and the list of fields that may be public |
 | `backend/test` | API and scoring tests |
 
-## Run the demo locally
+## 4. Run the demo locally
 
 You need Node.js 20.9 or newer. No keys are needed.
 
@@ -83,7 +87,7 @@ npm run dev:demo
 
 Open http://localhost:4000. In Windows PowerShell, use `$env:NEXT_PUBLIC_DEMO=1; npm run dev` as the last command.
 
-## Run the full app
+## 5. Run the full app
 
 You need a Supabase project, a GitHub OAuth app and a GitHub access token.
 
@@ -116,7 +120,16 @@ cd frontend && npm install && npm run dev
 
 Run the tests with `npm test` inside `backend`.
 
-## Security
+## 6. Bugs found and fixed
+
+| Bug | Cause | Fix |
+|---|---|---|
+| The site had almost no spacing | A CSS reset outside a layer overrode every Tailwind padding and margin | Removed it (`globals.css`) |
+| Loading more replaced the feed | Each new page overwrote the last one | Pages are added together |
+| The server would not start without an email key | The email client was always created | Email is optional |
+| The sync limit never applied | It was added after the routes | Added before them (`app.js`) |
+
+## 7. Security
 
 - Usernames are checked against GitHub's rules before use, and syncing no longer goes through a shell command.
 - The API returns a fixed list of public fields. Email addresses and registration numbers are never sent.
@@ -125,8 +138,16 @@ Run the tests with `npm test` inside `backend`.
 
 The tests cover these rules.
 
-## Known limits
+## 8. Known limits
 
 - Sign-in keeps only a user ID in the browser. It needs a signed session before any page that edits private data is added.
 - `backend/db` holds the profile-claiming change only. The full database schema is not in this repository yet.
 - Momentum measures public GitHub activity, so private work does not count.
+
+## 9. Interview cheat sheet
+
+**How is momentum calculated?** Up to 30 points for repositories updated in the last month, 20 for the last quarter, 15 for the year, 20 for a recent push and 15 for the number of repositories.
+
+**How do you stop private data from leaking?** The API builds each reply from a list of allowed fields, so a new database column stays private by default.
+
+**How are the tests run without a database?** A small stand-in server answers in place of Supabase, while the real Express app runs.
