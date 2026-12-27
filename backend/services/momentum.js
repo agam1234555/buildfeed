@@ -1,4 +1,5 @@
 import { supabase } from '../config/supabase.js'
+import { allRows } from '../lib/pages.js'
 
 // ─── Calculate and update momentum score for a user ───────────────────────
 export async function updateMomentumScore(userId, fallbackScore = 0) {
@@ -27,11 +28,7 @@ export async function updateMomentumScore(userId, fallbackScore = 0) {
 
 // ─── Recalculate scores for all users (run via cron) ─────────────────────
 export async function recalculateAllScores() {
-  const { data: users, error } = await supabase
-    .from('users')
-    .select('id')
-
-  if (error) throw error
+  const users = await allRows(() => supabase.from('users').select('id').order('id'))
 
   const results = []
   for (const user of users) {

@@ -1,4 +1,5 @@
 import { supabase } from '../config/supabase.js'
+import { allRows } from '../lib/pages.js'
 import { buildUserProfile } from './github.js'
 import { updateMomentumScore } from './momentum.js'
 import { isUsername } from '../lib/validate.js'
@@ -58,12 +59,11 @@ export async function syncUser(githubUsername) {
 
 export async function syncAllUsers() {
   console.log('[sync_all] Fetching users from database...')
-  const { data: users, error } = await supabase
+  const users = await allRows(() => supabase
     .from('users')
     .select('github_username')
     .order('last_synced_at', { ascending: true, nullsFirst: true }) // oldest first, so a cut-off run resumes where it stopped
-
-  if (error) throw new Error(`Could not read users: ${error.message}`)
+    .order('id'))
 
   console.log(`[sync_all] Found ${users.length} users to sync.`)
 

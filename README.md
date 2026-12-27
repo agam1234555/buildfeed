@@ -8,9 +8,9 @@ A leaderboard for student developers that ranks people by what they build, not b
 
 ![Feed ranked by momentum](docs/feed.png)
 
-**Stack:** Next.js 16, React 19, TypeScript, Tailwind CSS 4, SWR, Express 5, Supabase (PostgreSQL), GitHub OAuth, node-cron
+**Stack:** Next.js 16, React 19, TypeScript, Tailwind CSS 4, SWR, Express 5, Supabase (PostgreSQL), GitHub OAuth, node-cron, Redis (optional)
 
-**Checks:** 9 backend tests run against a stand-in database on every push.
+**Checks:** 17 backend tests run against a stand-in database on every push.
 
 ## Contents
 
@@ -101,6 +101,8 @@ GITHUB_CLIENT_SECRET=your_oauth_client_secret
 GITHUB_TOKEN=your_access_token
 FRONTEND_URL=http://localhost:4000
 BACKEND_URL=http://localhost:3001
+# Optional. Without it, the cache lives in the server's memory.
+REDIS_URL=
 # Optional. Without it, no emails are sent.
 RESEND_API_KEY=
 ```
@@ -128,6 +130,22 @@ Run the tests with `npm test` inside `backend`.
 | Loading more replaced the feed | Each new page overwrote the last one | Pages are added together |
 | The server would not start without an email key | The email client was always created | Email is optional |
 | The sync limit never applied | It was added after the routes | Added before them (`app.js`) |
+| The totals would have stopped at 1,000 builders | Supabase returns at most 1,000 rows by default | Counted in the database (`feed.js`) |
+| Scoring and the nightly sync would have skipped builders past the first 1,000 | The same row limit | Read page by page (`pages.js`) |
+
+### Feed speed
+
+Public reads are cached for 60 seconds (feed) and 5 minutes (counts), in Redis when `REDIS_URL` is set and in the server's memory otherwise. When many requests miss at once, only one asks the database. If Redis stops, requests go to the database.
+
+Local test on a 4-core machine: 7,409 made-up builders with 59,272 projects in PostgreSQL behind PostgREST, 50 connections for 5 seconds on the first feed page.
+
+| Version | Requests per second | Slowest 1% | Database calls |
+|---|---:|---:|---:|
+| Before, no index on the score | 11 | 4,678 ms | one per request |
+| With the index in `backend/db/002_feed_indexes.sql` | 757 | 117 ms | one per request |
+| Index and Redis cache | 5,420 | 16 ms | 1 in total |
+
+These are local numbers, not measurements of the live site. Later pages are slower, because the database steps over every earlier builder.
 
 ## 7. Security
 
@@ -143,6 +161,7 @@ The tests cover these rules.
 - Sign-in keeps only a user ID in the browser. It needs a signed session before any page that edits private data is added.
 - `backend/db` holds the profile-claiming change only. The full database schema is not in this repository yet.
 - Momentum measures public GitHub activity, so private work does not count.
+- The Discover page loads at most 1,000 builders and searches only those.
 
 ## 9. Interview cheat sheet
 
